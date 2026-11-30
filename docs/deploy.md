@@ -6,7 +6,7 @@
 
 ## 0. Что подготовить заранее
 
-- DNS: `A`-запись `pickstat.ru → 46.8.211.232` (уже сделана). Проверка: `dig +short pickstat.ru`. Если нужен `www.pickstat.ru`, добавьте для него `A`-запись и отдельный блок в `docker/caddy/Caddyfile` (по умолчанию домен только один).
+- DNS: `A`-запись `pickstat.ru → 46.8.211.232` (уже сделана). Проверка: `dig +short pickstat.ru`. Для `www.pickstat.ru` тоже нужна `A`-запись (Caddy выпустит сертификат и редиректит `www` → `https://pickstat.ru`, см. `docker/caddy/Caddyfile`). Если `dig @8.8.8.8` отвечает `NXDOMAIN`, а `dig @<ns регистратора>` — адресом, значит делегирование ещё не попало в зону `.ru`: Let's Encrypt выдать сертификат не сможет, ждите.
 - SSH-доступ на сервер по ключу.
 - **Deploy key** для клона репозитория `ivcDark/matchiq` (если репозиторий приватный): см. шаг 4.
 - **`SSTATS_API_KEY`** — ключ SStats.net (без него collector не стартует).
@@ -125,6 +125,8 @@ docker compose exec -u www-data app php artisan ingest:dispatch sync_structure -
 docker compose exec -u www-data app php artisan ingest:dispatch sync_fixtures --competition=premier-league --stage=Main
 docker compose exec -u www-data app php artisan ingest:dispatch sync_squads --competition=premier-league
 ```
+
+Внимание: slug'и, которые `sync_catalog` создаёт из названий SStats, могут отличаться от ожидаемых `IngestFlagsSeeder` (`cup`, `first-league`, `uefa-champions-league`, `uefa-europa-league`, `uefa-europa-conference-league`, `la-liga`). Перед сидером приведите их к `russian-cup`, `fnl`, `champions-league`, `europa-league`, `conference-league`, `laliga` (`UPDATE competitions SET slug = '…' WHERE slug = '…'`), иначе флаги и витрина для этих соревнований не применятся.
 
 Какие сидеры нужны на свежей БД (например `IngestFlagsSeeder`, `MarketTypesSeeder`, `RussianPremierLeagueSeeder`) и в каком порядке — сверяйтесь с `docs/architecture/ingestion.md`; запуск: `docker compose exec -u www-data app php artisan db:seed --class=<Seeder> --force`. Не запускайте `php artisan db:seed` без `--class`: `DatabaseSeeder` создаёт тестового пользователя `test@example.com`.
 

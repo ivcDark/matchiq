@@ -3,6 +3,10 @@
 	email {$ACME_EMAIL}
 }
 
+www.{$APP_DOMAIN:pickstat.ru} {
+	redir https://{$APP_DOMAIN:pickstat.ru}{uri} permanent
+}
+
 {$APP_DOMAIN:pickstat.ru} {
 	root * /var/www/html/public
 	encode zstd gzip
