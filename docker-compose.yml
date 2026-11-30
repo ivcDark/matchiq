@@ -3,7 +3,7 @@ x-app-build: &app-build
   dockerfile: docker/app/Dockerfile
 
 x-app-environment: &app-environment
-  APP_NAME: MatchIQ
+  APP_NAME: PickStat
   APP_ENV: local
   APP_DEBUG: "true"
   APP_URL: http://localhost:${APP_PORT:-8000}

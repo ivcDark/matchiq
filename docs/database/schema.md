@@ -1,4 +1,4 @@
-# MatchIQ — схема БД: таблицы по доменам
+# PickStat — схема БД: таблицы по доменам
 
 Принципы и границы MVP — в [README.md](README.md). Принятые решения — в [open-questions.md](open-questions.md). Сквозные темы: мультиязычность сущностей — [i18n.md](i18n.md), производительность и индексы — [performance.md](performance.md).
 

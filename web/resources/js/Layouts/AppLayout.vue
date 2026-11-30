@@ -65,9 +65,10 @@ const navLinkBase =
                     <div class="flex h-14 items-center gap-3 sm:gap-5">
                         <Link
                             :href="route('matches.index')"
-                            class="miq-brand animate-miq-fade-up shrink-0 text-[1.75rem] leading-none text-miq-ink sm:text-[2rem]"
+                            class="miq-brand inline-flex items-center gap-2 animate-miq-fade-up shrink-0 text-[1.75rem] leading-none text-miq-ink sm:text-[2rem]"
                         >
-                            MatchIQ
+                            <img src="/logo.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 shrink-0" width="32" height="32">
+                            <span>PickStat</span>
                         </Link>
 
                         <nav

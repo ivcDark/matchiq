@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PickStat">
+  <title>PickStat</title>
+  <rect width="64" height="64" rx="14" fill="#0d2b1d"/>
+  <circle cx="32" cy="32" r="21" fill="none" stroke="#fafcfb" stroke-width="3.5"/>
+  <polygon points="24.50,19.40 28.87,22.58 27.20,27.72 21.80,27.72 20.13,22.58" fill="#fafcfb"/>
+  <rect x="20" y="35" width="6" height="8" rx="1.2" fill="#b8e04a" fill-opacity=".55"/>
+  <rect x="29" y="29" width="6" height="14" rx="1.2" fill="#b8e04a" fill-opacity=".8"/>
+  <rect x="38" y="23" width="6" height="20" rx="1.2" fill="#b8e04a"/>
+</svg>

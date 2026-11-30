@@ -58,7 +58,7 @@ function hitTone(accuracy) {
                     <span v-if="profile.is_me" class="miq-lb-me-tag">Это вы</span>
                 </div>
                 <p class="mt-1 text-sm text-miq-muted">
-                    На MatchIQ с {{ profile.registered_label }}
+                    На PickStat с {{ profile.registered_label }}
                 </p>
             </div>
             <dl class="miq-up-hero-stats">

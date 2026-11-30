@@ -14,9 +14,10 @@ defineProps({
                 <div class="mx-auto flex max-w-home items-end justify-between px-4 pb-4 pt-5 sm:px-6 sm:pt-6">
                     <Link
                         :href="route('matches.index')"
-                        class="miq-brand block text-[2.25rem] leading-none text-miq-ink sm:text-[2.5rem]"
+                        class="miq-brand flex items-center gap-2 text-[2.25rem] leading-none text-miq-ink sm:text-[2.5rem]"
                     >
-                        MatchIQ
+                        <img src="/logo.svg" alt="" class="h-9 w-9 sm:h-10 sm:w-10 shrink-0" width="32" height="32">
+                        <span>PickStat</span>
                     </Link>
                     <Link
                         :href="route('matches.index')"

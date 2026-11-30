@@ -16,7 +16,7 @@ defineProps({
         <header class="mb-5">
             <h1 class="miq-display text-3xl font-bold text-miq-ink sm:text-4xl">Новости</h1>
             <p class="mt-1 text-sm text-miq-muted">
-                Футбол, турниры и MatchIQ: коротко и по делу
+                Футбол, турниры и PickStat: коротко и по делу
             </p>
         </header>
 

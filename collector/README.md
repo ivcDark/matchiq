@@ -1,4 +1,4 @@
-# MatchIQ collector
+# PickStat collector
 
 Go-сервис сбора данных (ingestion). Читает команды из RabbitMQ (`ingest.commands`), ходит в SStats.net, нормализует ответ в канонические DTO и публикует результат (`batch` / `done` / `failed`) в `ingest.results`. **В PostgreSQL не пишет** — только Laravel. Схема и контракт: [../docs/architecture/ingestion.md](../docs/architecture/ingestion.md).
 
