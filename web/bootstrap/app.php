@@ -19,7 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        //
+        // За reverse proxy (Caddy в продакшене): TRUSTED_PROXIES=* или список IP/CIDR через запятую; пусто — прокси не доверяем
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES') ?: null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -1,0 +1,198 @@
+# Продакшен (pickstat.ru). Запуск: docker compose -f docker-compose.prod.yml up -d --build
+# Все переменные — из .env в корне репозитория (шаблон: .env.production.example).
+# Наружу публикуются только 80 и 443 (Caddy). Postgres, Redis, RabbitMQ и collector доступны только внутри сети compose.
+
+x-app-build: &app-build
+  context: .
+  dockerfile: docker/app/Dockerfile.prod
+  target: app
+
+x-app: &app
+  image: pickstat-app
+  build: *app-build
+  env_file: .env
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    RABBITMQ_HOST: rabbitmq
+    RABBITMQ_PORT: "5672"
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: redis
+    SESSION_SECURE_COOKIE: "true"
+    LOG_CHANNEL: stderr
+    TRUSTED_PROXIES: "*"
+  volumes:
+    - storage_data:/var/www/html/storage
+  networks:
+    - pickstat
+
+services:
+  # Reverse proxy + автоматический HTTPS (Let's Encrypt). Статика отдаётся из образа, PHP — через php-fpm сервиса app.
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile.prod
+      target: web
+    image: pickstat-web
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-pickstat.ru}
+      ACME_EMAIL: ${ACME_EMAIL:?укажите ACME_EMAIL в .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pickstat
+
+  app:
+    <<: *app
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Одноразовая миграция БД при каждом up; остальные сервисы Laravel ждут её завершения.
+  migrate:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+  # Воркер результатов ingest: ingest.results -> PostgreSQL.
+  ingest-consume:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "ingest:consume", "--max-time=3600"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Планировщик Laravel: плановые ingest-прогоны и ingest:reap-stuck.
+  scheduler:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Go-collector: только RabbitMQ + SStats.net (в БД не пишет).
+  collector:
+    build:
+      context: .
+      dockerfile: docker/collector/Dockerfile
+    image: pickstat-collector
+    environment:
+      COLLECTOR_ADDR: ":8081"
+      COLLECTOR_LEAGUE: rpl
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?}:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/
+      SSTATS_API_KEY: ${SSTATS_API_KEY:?укажите SSTATS_API_KEY в .env}
+      SSTATS_BASE_URL: ${SSTATS_BASE_URL:-https://api.sstats.net}
+      COLLECTOR_PREFETCH: ${COLLECTOR_PREFETCH:-2}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pickstat
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?}
+      POSTGRES_USER: ${DB_USERNAME:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - pickstat
+
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - pickstat
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    hostname: pickstat-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+      RABBITMQ_DEFAULT_VHOST: /
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - pickstat
+
+networks:
+  pickstat:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  storage_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,54 @@
+# Продакшен-образ: php-fpm + собранные Composer/Vite артефакты. Код внутри образа, без bind-mount.
+# Цели: app (php-fpm, воркеры, scheduler) и web (Caddy со статикой и TLS).
+
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY web/composer.json web/composer.lock ./
+RUN composer install --no-dev --no-interaction --no-scripts --prefer-dist --no-autoloader --ignore-platform-reqs
+
+FROM node:22-bookworm AS assets
+WORKDIR /app
+COPY web/ ./
+COPY --from=vendor /app/vendor ./vendor
+# resources/js/app.js импортирует ziggy из vendor, поэтому vendor нужен до vite build
+RUN npm ci && npm run build
+
+FROM php:8.3-fpm-bookworm AS app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpq-dev \
+        libzip-dev \
+        libicu-dev \
+        libfcgi-bin \
+    && docker-php-ext-install -j$(nproc) pdo_pgsql pgsql zip intl bcmath pcntl sockets opcache \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+COPY docker/app/php.prod.ini /usr/local/etc/php/conf.d/zz-prod.ini
+COPY docker/app/php-fpm.prod.conf /usr/local/etc/php-fpm.d/zz-prod.conf
+
+WORKDIR /var/www/html
+
+COPY web/ ./
+COPY --from=vendor /app/vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
+
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && composer dump-autoload --no-dev --optimize --classmap-authoritative --no-interaction \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+COPY docker/app/entrypoint.prod.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 9000
+
+ENTRYPOINT ["entrypoint.sh"]
+CMD ["php-fpm"]
+
+FROM caddy:2-alpine AS web
+COPY docker/caddy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=app /var/www/html/public /var/www/html/public

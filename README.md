@@ -15,8 +15,10 @@
 ├── web/                 # Laravel + Vue + Inertia
 ├── collector/           # Go collector (заглушка /healthz; в БД не пишет — RabbitMQ ↔ SStats.net)
 ├── docker/              # Dockerfiles для app и collector
-├── docker-compose.yml
-└── .env.example         # переменные Compose (секреты не коммитить)
+├── docker-compose.yml   # локальная разработка
+├── docker-compose.prod.yml  # продакшен (Caddy + HTTPS), см. docs/deploy.md
+├── .env.example         # переменные Compose (секреты не коммитить)
+└── .env.production.example  # шаблон .env для сервера
 ```
 
 ## Архитектура (заложено с дня 1)
