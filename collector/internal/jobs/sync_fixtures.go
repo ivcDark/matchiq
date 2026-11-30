@@ -360,7 +360,7 @@ func gameStatusCode(code int) (string, *string, bool) {
 		return dto.MatchLive, nil, true
 	case 8, 9, 10, 17, 18:
 		return dto.MatchFinished, nil, true
-	case 13:
+	case 13, 16:
 		return dto.MatchAbandoned, nil, true
 	case 14:
 		return dto.MatchPostponed, nil, true

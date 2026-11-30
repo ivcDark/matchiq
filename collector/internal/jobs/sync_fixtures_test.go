@@ -241,7 +241,7 @@ func TestGameStatusCodes(t *testing.T) {
 		5: {dto.MatchLive, dto.PeriodSecondHalf}, 6: {dto.MatchLive, dto.PeriodExtraTime}, 11: {dto.MatchLive, dto.PeriodExtraTime},
 		7: {dto.MatchLive, dto.PeriodPenalties}, 12: {dto.MatchLive, ""}, 19: {dto.MatchLive, ""},
 		8: {dto.MatchFinished, ""}, 9: {dto.MatchFinished, ""}, 10: {dto.MatchFinished, ""}, 17: {dto.MatchFinished, ""}, 18: {dto.MatchFinished, ""},
-		13: {dto.MatchAbandoned, ""}, 14: {dto.MatchPostponed, ""}, 15: {dto.MatchCancelled, ""},
+		13: {dto.MatchAbandoned, ""}, 16: {dto.MatchAbandoned, ""}, 14: {dto.MatchPostponed, ""}, 15: {dto.MatchCancelled, ""},
 	}
 	for code, want := range cases {
 		status, period, ok := gameStatusCode(code)
@@ -253,7 +253,7 @@ func TestGameStatusCodes(t *testing.T) {
 			t.Errorf("code %d: %s/%s, want %v", code, status, got, want)
 		}
 	}
-	if _, _, ok := gameStatusCode(16); ok {
+	if _, _, ok := gameStatusCode(99); ok {
 		t.Error("unknown code must be rejected")
 	}
 }
