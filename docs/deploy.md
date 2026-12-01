@@ -188,6 +188,16 @@ docker compose exec -T postgres pg_dump -U pickstat -d pickstat | gzip > /var/ba
 
 Если вы меняли `DB_USERNAME`/`DB_DATABASE` в `.env`, подставьте свои значения. Данные хранятся в docker-volume'ах `postgres_data`, `redis_data`, `rabbitmq_data`, `storage_data`, `caddy_data`; `docker compose down -v` их удалит — не используйте `-v` на продакшене.
 
+## 13. Telescope (мониторинг страниц и ошибок)
+
+Пакет `laravel/telescope` стоит в `require` (попадает в образ с `--no-dev`). Адрес: `https://pickstat.ru/telescope`.
+
+- Доступ: только вошедший пользователь с `users.is_superadmin = true`. Гостям и обычным пользователям — 403. Войти нужно обычным способом через сайт (Яндекс ID / пароль), затем открыть `/telescope`.
+- Флаг выставляет миграция и команда `docker compose exec -u www-data app php artisan users:sync-superadmins` для email из `SUPERADMIN_EMAILS` (только существующим пользователям; при регистрации флаг не выдаётся). Новому суперадмину: пусть один раз войдёт, затем выполните команду.
+- Пишется: запросы (с временем), исключения, джобы, медленные запросы (>100 мс), логи уровня error. Кэш, Redis, события, модели, view, письма не пишутся. Пароли, cookie, OAuth `code`/`state` скрыты; `/up` и `/auth/*/callback` не записываются.
+- Хранение: `TELESCOPE_RETENTION_HOURS=48`; `telescope:prune` запускает scheduler раз в час. Данные лежат в таблицах `telescope_entries*` основной БД.
+- Выключить: `TELESCOPE_ENABLED=false` в `.env` и `docker compose up -d`.
+
 ## Известные ограничения
 
 - Пароли в `.env` должны быть hex/буквенно-цифровыми (подставляются в `amqp://` URL и в `env_file`).

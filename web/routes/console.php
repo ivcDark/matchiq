@@ -15,3 +15,7 @@ Schedule::command('predictions:generate --days=7')
 Schedule::command('picks:resolve')
     ->everyFiveMinutes()->timezone(config('app.timezone'))->withoutOverlapping(10)
     ->description('Резолв picks и начисление очков по завершённым матчам');
+
+Schedule::command('telescope:prune --hours='.config('telescope.retention_hours'))
+    ->hourly()->timezone(config('app.timezone'))->withoutOverlapping(10)
+    ->description('Удаление записей Telescope старше срока хранения (по умолчанию 48 часов)');
