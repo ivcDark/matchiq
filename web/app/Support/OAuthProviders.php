@@ -6,7 +6,7 @@ final class OAuthProviders
 {
     public const YANDEX = 'yandex';
 
-    public const VK = 'vkontakte';
+    public const VK = 'vkid';
 
     /**
      * @return list<string>

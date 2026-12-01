@@ -18,10 +18,13 @@ use App\Models\Tie;
 use App\Models\Venue;
 use App\Services\Ingestion\Messaging\AmqpIngestionBroker;
 use App\Services\Ingestion\Messaging\CommandPublisher;
+use App\Support\OAuthProviders;
+use App\Support\Socialite\VkIdProvider;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Socialite\Facades\Socialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 use SocialiteProviders\Yandex\Provider;
 
@@ -61,7 +64,12 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (SocialiteWasCalled $event): void {
             $event->extendSocialite('yandex', Provider::class);
-            $event->extendSocialite('vkontakte', \SocialiteProviders\VKontakte\Provider::class);
+        });
+
+        Socialite::extend(OAuthProviders::VK, function ($app) {
+            $config = $app['config']['services.'.OAuthProviders::VK];
+
+            return Socialite::buildProvider(VkIdProvider::class, $config);
         });
     }
 }

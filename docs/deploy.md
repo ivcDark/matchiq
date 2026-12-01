@@ -11,7 +11,7 @@
 - **Deploy key** для клона репозитория `ivcDark/matchiq` (если репозиторий приватный): см. шаг 4.
 - **`SSTATS_API_KEY`** — ключ SStats.net (без него collector не стартует).
 - **Email для Let's Encrypt** (`ACME_EMAIL`).
-- По желанию: ключи OAuth Яндекс ID / VK ID (redirect URI: `https://pickstat.ru/auth/yandex/callback`, `https://pickstat.ru/auth/vk/callback`).
+- По желанию: ключи OAuth Яндекс ID / VK ID (redirect URI: `https://pickstat.ru/auth/yandex/callback`, `https://pickstat.ru/auth/vk/callback`); кабинеты и вставка ключей на VDS — [auth/oauth-setup.md](auth/oauth-setup.md).
 
 ## 1. Обновление системы и базовая защита
 

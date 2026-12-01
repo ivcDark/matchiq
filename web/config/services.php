@@ -41,7 +41,7 @@ return [
         'redirect' => env('YANDEX_REDIRECT_URI', env('APP_URL').'/auth/yandex/callback'),
     ],
 
-    'vkontakte' => [
+    'vkid' => [
         'client_id' => env('VK_CLIENT_ID'),
         'client_secret' => env('VK_CLIENT_SECRET'),
         'redirect' => env('VK_REDIRECT_URI', env('APP_URL').'/auth/vk/callback'),
