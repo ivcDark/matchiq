@@ -121,6 +121,88 @@ class SocialAuthTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'yandex.y-1@oauth.matchiq.local']);
     }
 
+    public function test_vk_login_is_email_local_part_not_full_name(): void
+    {
+        $this->configureVk();
+        $this->mockSocialiteUser('vkid', '777', 'Gold1995vov@yandex.ru', 'Иван Петров');
+
+        $this->get('/auth/vk/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'gold1995vov@yandex.ru', 'name' => 'gold1995vov']);
+    }
+
+    public function test_yandex_login_is_email_local_part_not_full_name(): void
+    {
+        $this->configureYandex();
+        $this->mockSocialiteUser('yandex', 'y-2', 'gold1995vov@yandex.com', 'Владимир Золотов');
+
+        $this->get('/auth/yandex/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'gold1995vov@yandex.com', 'name' => 'gold1995vov']);
+    }
+
+    public function test_login_collision_gets_numeric_suffix(): void
+    {
+        $this->configureVk();
+        User::factory()->create(['name' => 'ivan', 'email' => 'ivan@mail.ru']);
+        $this->mockSocialiteUser('vkid', '778', 'ivan@example.com', 'Иван');
+
+        $this->get('/auth/vk/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'ivan@example.com', 'name' => 'ivan_1']);
+    }
+
+    public function test_vk_without_email_uses_vk_id_login(): void
+    {
+        $this->configureVk();
+        $this->mockSocialiteUser('vkid', '555', null, 'Иван Петров');
+
+        $this->get('/auth/vk/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'vkid.555@oauth.matchiq.local', 'name' => 'vk_555']);
+    }
+
+    public function test_yandex_without_email_uses_yandex_id_login(): void
+    {
+        $this->configureYandex();
+        $this->mockSocialiteUser('yandex', 'y-9', null, 'Пётр');
+
+        $this->get('/auth/yandex/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['name' => 'yandex_y-9']);
+    }
+
+    public function test_existing_user_with_blank_name_gets_local_part_on_link(): void
+    {
+        $this->configureVk();
+        $existing = User::factory()->create(['email' => 'ivan@example.com', 'name' => '']);
+        $this->mockSocialiteUser('vkid', '777', 'ivan@example.com', 'Иван Петров');
+
+        $this->get('/auth/vk/callback')->assertRedirect();
+
+        $this->assertSame('ivan', $existing->fresh()->name);
+    }
+
+    public function test_existing_user_name_is_not_overwritten(): void
+    {
+        $this->configureVk();
+        $existing = User::factory()->create(['email' => 'ivan@example.com', 'name' => 'Custom']);
+        $this->mockSocialiteUser('vkid', '777', 'ivan@example.com', 'Иван Петров');
+
+        $this->get('/auth/vk/callback')->assertRedirect();
+
+        $this->assertSame('Custom', $existing->fresh()->name);
+    }
+
+    private function configureYandex(): void
+    {
+        config([
+            'services.yandex.client_id' => 'ya-id',
+            'services.yandex.client_secret' => 'secret',
+            'services.yandex.redirect' => 'https://pickstat.ru/auth/yandex/callback',
+        ]);
+    }
+
     private function configureVk(): void
     {
         config([

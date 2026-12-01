@@ -53,4 +53,19 @@ curl -sI https://pickstat.ru/auth/yandex | grep -i '^location'   # https://oauth
 
 ## Привязка к аккаунтам
 
-Таблица `social_accounts` (`provider` = `yandex` | `vkid`, `provider_id`). Повторный вход идёт по `provider_id`. При первом входе пользователь ищется по email из провайдера и привязывается, иначе создаётся новый (ник из имени, пароль случайный).
+Таблица `social_accounts` (`provider` = `yandex` | `vkid`, `provider_id`). Повторный вход идёт по `provider_id`. При первом входе пользователь ищется по email из провайдера и привязывается, иначе создаётся новый (пароль случайный).
+
+### Логин (`users.name`)
+
+ФИО из провайдера не используется. Логин = часть email до `@` в нижнем регистре: `gold1995vov@yandex.ru` → `gold1995vov`. Если email не пришёл: `vk_<id>` для VK ID, `yandex_<id>` для Яндекса. В схеме `name` не уникален, но при коллизии добавляется суффикс (`ivan`, `ivan_1`, …). Имя задаётся при создании пользователя и при привязке соцаккаунта к существующему пользователю с пустым именем; уже заполненное имя не перезаписывается.
+
+## Очистка таблицы users
+
+Зависимости от `users`: `social_accounts.user_id`, `picks.user_id`, `leaderboard_entries.user_id` (все `ON DELETE CASCADE`); `sessions.user_id` без FK (при очистке удаляем сессии вручную). `password_reset_tokens` связана по email. Очистка:
+
+```bash
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "TRUNCATE users, sessions, password_reset_tokens RESTART IDENTITY CASCADE"
+```
+
+`CASCADE` очистит и `social_accounts`, `picks`, `leaderboard_entries` (данные матчей и прогнозов не затрагиваются). Флаг суперадмина после повторного входа выставляется командой `docker compose exec -u www-data app php artisan users:sync-superadmins` (email из `SUPERADMIN_EMAILS`).

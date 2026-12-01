@@ -62,7 +62,6 @@ class SocialAuthController extends Controller
 
         $providerId = (string) $oauthUser->getId();
         $email = $oauthUser->getEmail();
-        $name = trim((string) ($oauthUser->getName() ?: $oauthUser->getNickname() ?: ''));
         $avatar = $oauthUser->getAvatar();
 
         $account = SocialAccount::query()
@@ -71,12 +70,13 @@ class SocialAuthController extends Controller
             ->first();
 
         if ($account) {
+            $this->fillBlankName($account->user, $email, $driver, $providerId);
             Auth::login($account->user, remember: true);
 
             return redirect()->intended(route('matches.index', absolute: false));
         }
 
-        $user = DB::transaction(function () use ($driver, $providerId, $email, $name, $avatar) {
+        $user = DB::transaction(function () use ($driver, $providerId, $email, $avatar) {
             $user = null;
 
             if (is_string($email) && $email !== '') {
@@ -84,13 +84,14 @@ class SocialAuthController extends Controller
             }
 
             if (! $user) {
-                $nick = $this->uniqueNickname($name !== '' ? $name : 'Игрок');
                 $user = User::create([
-                    'name' => $nick,
+                    'name' => $this->uniqueLogin($this->loginBase($email, $driver, $providerId)),
                     'email' => $this->resolveEmail($email, $driver, $providerId),
                     'password' => Str::password(32), // cast `hashed` на User
                 ]);
             }
+
+            $this->fillBlankName($user, $email, $driver, $providerId);
 
             SocialAccount::create([
                 'user_id' => $user->id,
@@ -125,15 +126,41 @@ class SocialAuthController extends Controller
         return $provider.'.'.$providerId.'@oauth.matchiq.local';
     }
 
-    private function uniqueNickname(string $base): string
+    /**
+     * Логин = часть email до «@»; без email — vk_{id} / yandex_{id}. ФИО провайдера не используем.
+     */
+    private function loginBase(?string $email, string $driver, string $providerId): string
     {
-        $clean = trim(preg_replace('/\s+/u', ' ', $base) ?? '') ?: 'Игрок';
-        $clean = Str::limit($clean, 40, '');
+        if (is_string($email) && str_contains($email, '@')) {
+            $local = trim(Str::before(Str::lower($email), '@'));
+
+            if ($local !== '') {
+                return $local;
+            }
+        }
+
+        $prefix = $driver === OAuthProviders::VK ? 'vk' : $driver;
+
+        return $prefix.'_'.$providerId;
+    }
+
+    private function fillBlankName(User $user, ?string $email, string $driver, string $providerId): void
+    {
+        if (trim((string) $user->name) !== '') {
+            return;
+        }
+
+        $user->forceFill(['name' => $this->uniqueLogin($this->loginBase($email, $driver, $providerId))])->save();
+    }
+
+    private function uniqueLogin(string $base): string
+    {
+        $clean = Str::limit(trim($base), 40, '');
         $candidate = $clean;
         $i = 1;
 
         while (User::query()->where('name', $candidate)->exists()) {
-            $suffix = ' '.$i;
+            $suffix = '_'.$i;
             $candidate = Str::limit($clean, 40 - mb_strlen($suffix), '').$suffix;
             $i++;
         }
