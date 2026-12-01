@@ -78,4 +78,14 @@ class TelescopeAccessTest extends TestCase
 
         $this->assertFalse(User::where('email', 'boss@example.com')->firstOrFail()->is_superadmin);
     }
+
+    public function test_only_slow_queries_are_recorded(): void
+    {
+        $filter = fn (array $content) => \Laravel\Telescope\Telescope::$filterUsing[0](
+            \Laravel\Telescope\IncomingEntry::make($content)->type(\Laravel\Telescope\EntryType::QUERY)
+        );
+
+        $this->assertFalse($filter(['slow' => false, 'sql' => 'select 1']));
+        $this->assertTrue($filter(['slow' => true, 'sql' => 'select 1']));
+    }
 }

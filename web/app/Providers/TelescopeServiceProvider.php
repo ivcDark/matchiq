@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Telescope\EntryType;
+use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
 
@@ -12,6 +14,11 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     public function register(): void
     {
         $this->hideSensitiveRequestDetails();
+
+        // QueryWatcher пишет все запросы, а slow лишь помечает медленные: оставляем только медленные (порог в config/telescope.php)
+        Telescope::filter(function (IncomingEntry $entry): bool {
+            return $entry->type !== EntryType::QUERY || ($entry->content['slow'] ?? false) === true;
+        });
     }
 
     /**
