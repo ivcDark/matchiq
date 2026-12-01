@@ -10,9 +10,14 @@ use App\Enums\IngestionKind;
 use App\Enums\IngestionStatus;
 use App\Enums\MatchStatus;
 use App\Enums\SourceProviderCode;
+use App\Enums\StageType;
 use App\Models\Competition;
+use App\Models\Country;
 use App\Models\FootballMatch;
 use App\Models\IngestionRun;
+use App\Models\Season;
+use App\Models\Stage;
+use App\Models\StageTeam;
 use App\Models\Team;
 use App\Repositories\SourceProviderRepository;
 use App\Services\Ingestion\ApplyIngestionResult;
@@ -321,13 +326,19 @@ class ScheduleTest extends TestCase
 
         Competition::create(['slug' => 'premier-league', 'name' => 'RPL', 'type' => 'league']);
         Competition::create(['slug' => 'russian-cup', 'name' => 'Cup', 'type' => 'cup']);
-        foreach (['fnl', 'champions-league', 'europa-league', 'conference-league', 'premier-league-gb-eng', 'laliga', 'bundesliga', 'serie-a'] as $slug) {
+        foreach ([
+            'fnl', 'champions-league', 'europa-league', 'conference-league', 'premier-league-gb-eng', 'laliga', 'bundesliga', 'serie-a',
+            'ligue-1', 'championship', 'coppa-italia', 'coupe-de-france', 'fa-cup', 'dfb-pokal',
+        ] as $slug) {
             Competition::create(['slug' => $slug, 'name' => $slug, 'type' => 'league', 'status' => 'hidden']);
         }
         $this->seed(IngestFlagsSeeder::class);
 
         $this->assertSame(
-            ['bundesliga', 'champions-league', 'conference-league', 'europa-league', 'fnl', 'laliga', 'premier-league', 'premier-league-gb-eng', 'russian-cup', 'serie-a'],
+            [
+                'bundesliga', 'champions-league', 'championship', 'conference-league', 'coppa-italia', 'coupe-de-france', 'dfb-pokal',
+                'europa-league', 'fa-cup', 'fnl', 'laliga', 'ligue-1', 'premier-league', 'premier-league-gb-eng', 'russian-cup', 'serie-a',
+            ],
             Competition::where('ingest_enabled', true)->orderBy('slug')->pluck('slug')->all(),
         );
         $fnl = Competition::where('slug', 'fnl')->first();
@@ -340,6 +351,50 @@ class ScheduleTest extends TestCase
         $this->assertSame('continental', $ucl->scope->value);
         $this->assertSame('Лига чемпионов', $ucl->name_i18n['ru']);
         $this->assertSame('league', Competition::where('slug', 'serie-a')->first()->type->value);
+
+        $ligue1 = Competition::where('slug', 'ligue-1')->first();
+        $this->assertSame(CompetitionStatus::Live, $ligue1->status);
+        $this->assertSame('Лига 1', $ligue1->short_name_i18n['ru']);
+        $championship = Competition::where('slug', 'championship')->first();
+        $this->assertSame(2, $championship->tier);
+        $this->assertSame('Чемпионшип', $championship->name_i18n['ru']);
+
+        foreach (['coppa-italia' => 'Кубок Италии', 'coupe-de-france' => 'Кубок Франции', 'fa-cup' => 'Кубок Англии', 'dfb-pokal' => 'Кубок Германии'] as $slug => $ru) {
+            $cup = Competition::where('slug', $slug)->first();
+            $this->assertSame(CompetitionStatus::Live, $cup->status, $slug);
+            $this->assertSame('cup', $cup->type->value, $slug);
+            $this->assertSame('domestic', $cup->scope->value, $slug);
+            $this->assertSame($ru, $cup->name_i18n['ru'], $slug);
+            $this->assertSame($ru, $cup->short_name_i18n['ru'], $slug);
+        }
+        $this->assertGreaterThan(
+            Competition::where('slug', 'serie-a')->value('sort_order'),
+            Competition::where('slug', 'coppa-italia')->value('sort_order'),
+        );
+    }
+
+    public function test_cup_only_teams_are_excluded_from_squads_but_league_clubs_stay(): void
+    {
+        $seasonOf = function (string $slug) {
+            $competition = Competition::create(['slug' => $slug, 'name' => $slug, 'type' => $slug === 'fa-cup' ? 'cup' : 'league', 'status' => 'hidden']);
+            $season = Season::create(['competition_id' => $competition->id, 'label' => '2026-2027', 'slug' => '2026-2027', 'is_current' => true]);
+
+            return Stage::create(['season_id' => $season->id, 'name' => 'Main', 'type' => StageType::League, 'has_standings' => false]);
+        };
+        $cupStage = $seasonOf('fa-cup');
+        $leagueStage = $seasonOf('championship');
+
+        $country = Country::create(['code' => 'GB-ENG', 'name' => 'England']);
+        $amateur = Team::create(['country_id' => $country->id, 'slug' => 'amateur', 'name' => 'Amateur FC']);
+        $leagueClub = Team::create(['country_id' => $country->id, 'slug' => 'league-club', 'name' => 'League Club']);
+        StageTeam::create(['stage_id' => $cupStage->id, 'team_id' => $amateur->id]);
+        StageTeam::create(['stage_id' => $cupStage->id, 'team_id' => $leagueClub->id]);
+        StageTeam::create(['stage_id' => $leagueStage->id, 'team_id' => $leagueClub->id]);
+
+        $this->seed(IngestFlagsSeeder::class);
+
+        $this->assertFalse($amateur->fresh()->ingest_enabled);
+        $this->assertTrue($leagueClub->fresh()->ingest_enabled);
     }
 
     public function test_every_competition_job_respects_ingest_enabled(): void

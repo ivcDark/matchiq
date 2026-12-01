@@ -126,7 +126,7 @@ docker compose exec -u www-data app php artisan ingest:dispatch sync_fixtures --
 docker compose exec -u www-data app php artisan ingest:dispatch sync_squads --competition=premier-league
 ```
 
-Внимание: slug'и, которые `sync_catalog` создаёт из названий SStats, могут отличаться от ожидаемых `IngestFlagsSeeder` (`cup`, `first-league`, `uefa-champions-league`, `uefa-europa-league`, `uefa-europa-conference-league`, `la-liga`). Перед сидером приведите их к `russian-cup`, `fnl`, `champions-league`, `europa-league`, `conference-league`, `laliga` (`UPDATE competitions SET slug = '…' WHERE slug = '…'`), иначе флаги и витрина для этих соревнований не применятся.
+Внимание: slug'и, которые `sync_catalog` создаёт из названий SStats, могут отличаться от ожидаемых `IngestFlagsSeeder` (`cup`, `first-league`, `uefa-champions-league`, `uefa-europa-league`, `uefa-europa-conference-league`, `la-liga`). Перед сидером приведите их к `russian-cup`, `fnl`, `champions-league`, `europa-league`, `conference-league`, `laliga` (slug'и новых соревнований — `ligue-1`, `championship`, `coppa-italia`, `coupe-de-france`, `fa-cup`, `dfb-pokal` — `sync_catalog` генерирует из названий SStats сам, правка не нужна) (`UPDATE competitions SET slug = '…' WHERE slug = '…'`), иначе флаги и витрина для этих соревнований не применятся.
 
 Какие сидеры нужны на свежей БД (например `IngestFlagsSeeder`, `MarketTypesSeeder`, `RussianPremierLeagueSeeder`) и в каком порядке — сверяйтесь с `docs/architecture/ingestion.md`; запуск: `docker compose exec -u www-data app php artisan db:seed --class=<Seeder> --force`. Не запускайте `php artisan db:seed` без `--class`: `DatabaseSeeder` создаёт тестового пользователя `test@example.com`.
 

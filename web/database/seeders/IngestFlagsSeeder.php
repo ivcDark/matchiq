@@ -12,8 +12,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Включает плановый ingest для РПЛ, ФНЛ, Кубка России, еврокубков (Лига чемпионов, Лига Европы, Лига конференций)
- * и топ-5 чемпионатов Европы без РПЛ (АПЛ, Ла Лига, Бундеслига, Серия A). Остальные соревнования остаются выключенными
+ * Включает плановый ingest для РПЛ, ФНЛ, Кубка России, еврокубков (Лига чемпионов, Лига Европы, Лига конференций),
+ * топ-5 чемпионатов Европы без РПЛ (АПЛ, Ла Лига, Бундеслига, Серия А, Лига 1), Чемпионшип и национальные кубки
+ * (Кубок Италии, Франции, Англии, Германии). Остальные соревнования остаются выключенными
  * (`competitions.ingest_enabled` по умолчанию false). Для РПЛ и Кубка витринный `status` не трогаем;
  * остальные (их создаёт `sync_catalog` как `hidden`) дополнительно выводятся в витрину как live-турниры.
  */
@@ -31,10 +32,19 @@ class IngestFlagsSeeder extends Seeder
         'laliga',
         'bundesliga',
         'serie-a',
+        'ligue-1',
+        'championship',
+        'coppa-italia',
+        'coupe-de-france',
+        'fa-cup',
+        'dfb-pokal',
     ];
 
     /** Еврокубки: у команд, игравших только квалификацию, составы не грузим (`teams.ingest_enabled = false`). */
     public const EUROCUP_SLUGS = ['champions-league', 'europa-league', 'conference-league'];
+
+    /** Национальные кубки: клубы, играющие только в них (вне включённых лиг и еврокубков), без суточной загрузки составов. */
+    public const DOMESTIC_CUP_SLUGS = ['coppa-italia', 'coupe-de-france', 'fa-cup', 'dfb-pokal'];
 
     /** Витринные атрибуты соревнований, которые `sync_catalog` создаёт «пустыми». */
     private const SHOWCASE = [
@@ -107,8 +117,58 @@ class IngestFlagsSeeder extends Seeder
             'tier' => 1,
             'sort_order' => 90,
             'short_name' => 'SA',
-            'short_name_i18n' => ['ru' => 'Серия A'],
-            'name_i18n' => ['ru' => 'Серия A'],
+            'short_name_i18n' => ['ru' => 'Серия А'],
+            'name_i18n' => ['ru' => 'Серия А'],
+        ],
+        'ligue-1' => [
+            'type' => CompetitionType::League,
+            'status' => CompetitionStatus::Live,
+            'tier' => 1,
+            'sort_order' => 100,
+            'short_name' => 'L1',
+            'short_name_i18n' => ['ru' => 'Лига 1'],
+            'name_i18n' => ['ru' => 'Лига 1'],
+        ],
+        'championship' => [
+            'type' => CompetitionType::League,
+            'status' => CompetitionStatus::Live,
+            'tier' => 2,
+            'sort_order' => 110,
+            'short_name' => 'EFL',
+            'short_name_i18n' => ['ru' => 'Чемпионшип'],
+            'name_i18n' => ['ru' => 'Чемпионшип'],
+        ],
+        'coppa-italia' => [
+            'type' => CompetitionType::Cup,
+            'status' => CompetitionStatus::Live,
+            'sort_order' => 120,
+            'short_name' => 'Coppa',
+            'short_name_i18n' => ['ru' => 'Кубок Италии'],
+            'name_i18n' => ['ru' => 'Кубок Италии'],
+        ],
+        'coupe-de-france' => [
+            'type' => CompetitionType::Cup,
+            'status' => CompetitionStatus::Live,
+            'sort_order' => 130,
+            'short_name' => 'CdF',
+            'short_name_i18n' => ['ru' => 'Кубок Франции'],
+            'name_i18n' => ['ru' => 'Кубок Франции'],
+        ],
+        'fa-cup' => [
+            'type' => CompetitionType::Cup,
+            'status' => CompetitionStatus::Live,
+            'sort_order' => 140,
+            'short_name' => 'FA Cup',
+            'short_name_i18n' => ['ru' => 'Кубок Англии'],
+            'name_i18n' => ['ru' => 'Кубок Англии'],
+        ],
+        'dfb-pokal' => [
+            'type' => CompetitionType::Cup,
+            'status' => CompetitionStatus::Live,
+            'sort_order' => 150,
+            'short_name' => 'DFB',
+            'short_name_i18n' => ['ru' => 'Кубок Германии'],
+            'name_i18n' => ['ru' => 'Кубок Германии'],
         ],
     ];
 
@@ -118,6 +178,7 @@ class IngestFlagsSeeder extends Seeder
         'ES' => 'Испания',
         'DE' => 'Германия',
         'IT' => 'Италия',
+        'FR' => 'Франция',
         'EUR' => 'Европа',
     ];
 
@@ -137,6 +198,32 @@ class IngestFlagsSeeder extends Seeder
         }
 
         $this->disableQualificationOnlyEurocupTeams();
+        $this->disableCupOnlyTeams();
+    }
+
+    /**
+     * В Кубке Англии ≈ 380 команд, Франции ≈ 190: составы любительских клубов ушли бы в лимит SStats каждые сутки.
+     * Команда остаётся в `squads`, если в текущем сезоне играет включённый чемпионат или еврокубок (не кубок).
+     */
+    private function disableCupOnlyTeams(): void
+    {
+        $cupIds = Competition::whereIn('slug', self::DOMESTIC_CUP_SLUGS)->pluck('id');
+        if ($cupIds->isEmpty()) {
+            return;
+        }
+
+        $currentStageTeams = fn () => DB::table('stage_teams')
+            ->join('stages', 'stages.id', '=', 'stage_teams.stage_id')
+            ->join('seasons', 'seasons.id', '=', 'stages.season_id')
+            ->where('seasons.is_current', true);
+
+        $cupTeams = $currentStageTeams()->whereIn('seasons.competition_id', $cupIds)->pluck('stage_teams.team_id');
+        $elsewhere = $currentStageTeams()
+            ->whereNotIn('seasons.competition_id', $cupIds)
+            ->whereIn('seasons.competition_id', Competition::where('ingest_enabled', true)->select('id'))
+            ->pluck('stage_teams.team_id');
+
+        DB::table('teams')->whereIn('id', $cupTeams->diff($elsewhere)->unique()->all())->update(['ingest_enabled' => false]);
     }
 
     /**
