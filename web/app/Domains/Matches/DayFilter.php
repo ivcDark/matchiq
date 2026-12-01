@@ -51,14 +51,14 @@ final readonly class DayFilter
         return $date !== false && $date->format('Y-m-d') === $input ? $date : null;
     }
 
-    /** Окно ±1 день вокруг дня: клиент отрезает свои локальные сутки, сервер не знает часовой пояс браузера. */
+    /** Сутки в поясе приложения (app.timezone): «Сегодня» одно для всех зрителей, независимо от пояса браузера. */
     public function windowStart(): CarbonImmutable
     {
-        return $this->date->subDay();
+        return $this->date;
     }
 
     public function windowEnd(): CarbonImmutable
     {
-        return $this->date->addDays(2);
+        return $this->date->addDay();
     }
 }

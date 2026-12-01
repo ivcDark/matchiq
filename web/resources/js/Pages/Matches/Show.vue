@@ -8,6 +8,7 @@ import MatchSquads from '@/Components/MatchSquads.vue';
 import MatchStatIcon from '@/Components/MatchStatIcon.vue';
 import MatchStatRows from '@/Components/MatchStatRows.vue';
 import PlayerAvatar from '@/Components/PlayerAvatar.vue';
+import { DEFAULT_APP_TIMEZONE, formatInZone } from '@/lib/appTime';
 import { formatPoints } from '@/lib/rating';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -471,14 +472,13 @@ function statusLabel(status) {
 
 function formatKickoff(iso) {
     if (!iso) return 'Время уточняется';
-    const d = new Date(iso);
-    return new Intl.DateTimeFormat('ru-RU', {
+    return formatInZone(iso, page.props.appTimezone || DEFAULT_APP_TIMEZONE, {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
         minute: '2-digit',
-    }).format(d);
+    });
 }
 
 function formatH2hDate(ymd) {

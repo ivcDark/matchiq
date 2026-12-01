@@ -36,6 +36,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'oauth' => OAuthProviders::configuredMap(),
+            'appTimezone' => config('app.timezone'),
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],

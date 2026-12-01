@@ -4,8 +4,9 @@ import MatchProbTiles from '@/Components/MatchProbTiles.vue';
 import ModelTrustStrip from '@/Components/ModelTrustStrip.vue';
 import TeamLogo from '@/Components/TeamLogo.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { DEFAULT_APP_TIMEZONE, dateKeyInZone, formatInZone } from '@/lib/appTime';
 import { bestMarkets, firstSentence, hasResultProbs, maxResultProb } from '@/lib/matchProbs';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
@@ -113,8 +114,12 @@ function formatYmd(d) {
     return `${y}-${m}-${day}`;
 }
 
-function startOfLocalDay(d = new Date()) {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const page = usePage();
+const appTimezone = computed(() => page.props.appTimezone || DEFAULT_APP_TIMEZONE);
+
+/** «Сегодня» в поясе приложения, как и на сервере (DayFilter). */
+function startOfAppDay() {
+    return parseYmd(dateKeyInZone(new Date(), appTimezone.value));
 }
 
 function addDays(d, n) {
@@ -127,7 +132,7 @@ const selectedDate = computed(() => {
     const fromProp = parseYmd(props.date);
     if (fromProp) return fromProp;
 
-    const today = startOfLocalDay();
+    const today = startOfAppDay();
     if (props.period === 'yesterday') return addDays(today, -1);
     if (props.period === 'tomorrow') return addDays(today, 1);
     return today;
@@ -152,7 +157,7 @@ const calendarDays = computed(() => {
     // Пн=0 … Вс=6
     const startPad = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const todayKey = formatYmd(startOfLocalDay());
+    const todayKey = formatYmd(startOfAppDay());
     const selectedKey = selectedDateKey.value;
     const cells = [];
 
@@ -491,7 +496,7 @@ function selectCalendarDay(day) {
     calendarOpen.value = false;
 
     const key = day.key;
-    const today = startOfLocalDay();
+    const today = startOfAppDay();
     const yesterday = formatYmd(addDays(today, -1));
     const todayKey = formatYmd(today);
     const tomorrow = formatYmd(addDays(today, 1));
@@ -599,16 +604,12 @@ function kickoffSortValue(iso) {
 
 function formatKickoff(iso) {
     if (!iso) return '—';
-    const d = new Date(iso);
-    return new Intl.DateTimeFormat('ru-RU', {
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(d);
+    return formatInZone(iso, appTimezone.value, { hour: '2-digit', minute: '2-digit' });
 }
 
 function kickoffDateKey(iso) {
     if (!iso) return 'unknown';
-    return formatYmd(new Date(iso));
+    return dateKeyInZone(new Date(iso), appTimezone.value);
 }
 
 function scoreText(match) {

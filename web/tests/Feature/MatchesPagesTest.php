@@ -184,7 +184,27 @@ class MatchesPagesTest extends TestCase
                 ->has('matches', 0));
     }
 
-    public function test_index_filters_by_date_and_exposes_adjacent_window(): void
+    public function test_index_today_is_the_app_timezone_day(): void
+    {
+        $this->makeMatch('zenit', 'spartak', '2026-11-26 23:30:00');
+        $this->makeMatch('cska', 'zenit', '2026-11-27 23:00:00');
+        $this->makeMatch('spartak', 'cska', '2026-11-28 00:30:00');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('appTimezone', 'Europe/Moscow')
+                ->where('period', 'today')
+                ->has('matches', 1)
+                ->where('matches.0.home', 'ЦСКА')
+                ->where('matches.0.kickoff_at', '2026-11-27T23:00:00+03:00'));
+
+        $this->get('/?period=tomorrow')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('matches', 1)->where('matches.0.home', 'Спартак'));
+    }
+
+    public function test_index_filters_by_date(): void
     {
         $this->makeMatch('zenit', 'spartak', '2026-11-28 11:00:00');
         $this->makeMatch('cska', 'spartak', '2026-12-10 11:00:00');
