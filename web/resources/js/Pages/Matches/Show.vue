@@ -775,14 +775,10 @@ function clearCart() {
     cartError.value = '';
 }
 
-/** Клик по событию: кладём в корзину (повторный клик — убираем; новое событие заменяет прежнее). */
+/** Клик по событию: в корзину до подтверждения. После сохранённого pick выбор заблокирован. */
 function onPick(outcome) {
-    if (pickClosed.value) return;
+    if (pickClosed.value || props.userPick) return;
     if (cart.value?.outcomeId === outcome.id) {
-        clearCart();
-        return;
-    }
-    if (props.userPick?.outcome_id === outcome.id) {
         clearCart();
         return;
     }
@@ -790,7 +786,7 @@ function onPick(outcome) {
 }
 
 function placePick() {
-    if (!cart.value || cartBusy.value) return;
+    if (!cart.value || cartBusy.value || props.userPick) return;
     cartBusy.value = true;
     cartError.value = '';
     router.post(
@@ -802,6 +798,7 @@ function placePick() {
             only: ['userPick', 'markets', 'pickOpen', 'errors', 'flash'],
             onSuccess: () => {
                 cart.value = null;
+                if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(cartKey.value);
                 justSaved.value = true;
                 setTimeout(() => (justSaved.value = false), 4000);
             },
@@ -811,18 +808,6 @@ function placePick() {
             onFinish: () => (cartBusy.value = false),
         },
     );
-}
-
-function cancelPick() {
-    if (cartBusy.value) return;
-    cartBusy.value = true;
-    router.delete(route('picks.destroy', props.match.id), {
-        preserveScroll: true,
-        preserveState: true,
-        only: ['userPick', 'markets', 'pickOpen', 'errors', 'flash'],
-        onError: (errors) => (cartError.value = errors.pick || 'Не удалось снять выбор'),
-        onFinish: () => (cartBusy.value = false),
-    });
 }
 
 function isInCart(outcomeId) {
@@ -847,9 +832,9 @@ watch(
 );
 
 onMounted(() => {
-    if (!props.pickOpen || typeof sessionStorage === 'undefined') return;
+    if (!props.pickOpen || props.userPick || typeof sessionStorage === 'undefined') return;
     const saved = Number(sessionStorage.getItem(cartKey.value));
-    if (saved && saved !== props.userPick?.outcome_id) setCart(saved);
+    if (saved) setCart(saved);
 });
 
 function loginHref() {
@@ -1279,7 +1264,8 @@ function loginHref() {
                     </div>
 
                     <p class="miq-events-hint">
-                        Выберите одно событие до старта. Чем смелее верный прогноз, тем больше очков.
+                        <template v-if="userPick">Ваш прогноз зафиксирован — изменить его нельзя.</template>
+                        <template v-else>Выберите одно событие до старта и сохраните. После сохранения изменить нельзя.</template>
                     </p>
                     <p
                         v-if="matchStarted"
@@ -1374,22 +1360,22 @@ function loginHref() {
                                                     >результат уточняется</span>
                                                 </p>
                                             </div>
-                                            <button
-                                                v-if="!pickClosed"
-                                                type="button"
-                                                class="miq-pick-btn miq-outcome-pick"
-                                                :class="{ 'is-active': isPicked(outcome.id) && !isInCart(outcome.id), 'is-cart': isInCart(outcome.id) }"
-                                                :aria-pressed="isInCart(outcome.id) || isPicked(outcome.id)"
-                                                @click="onPick(outcome)"
-                                            >
-                                                {{ isInCart(outcome.id) ? 'В прогнозе' : isPicked(outcome.id) ? 'Ваш прогноз' : `Выбрать · +${outcome.points}` }}
-                                            </button>
                                             <span
-                                                v-else-if="isPicked(outcome.id)"
+                                                v-if="isPicked(outcome.id)"
                                                 class="miq-pick-btn miq-outcome-pick is-active is-locked"
                                             >
                                                 Ваш прогноз
                                             </span>
+                                            <button
+                                                v-else-if="!pickClosed && !userPick"
+                                                type="button"
+                                                class="miq-pick-btn miq-outcome-pick"
+                                                :class="{ 'is-cart': isInCart(outcome.id) }"
+                                                :aria-pressed="isInCart(outcome.id)"
+                                                @click="onPick(outcome)"
+                                            >
+                                                {{ isInCart(outcome.id) ? 'В прогнозе' : `Выбрать · +${outcome.points}` }}
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -2482,7 +2468,6 @@ function loginHref() {
             :just-saved="justSaved"
             @place="placePick"
             @clear="clearCart"
-            @cancel="cancelPick"
         />
     </AppLayout>
 </template>

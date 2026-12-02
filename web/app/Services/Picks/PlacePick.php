@@ -10,8 +10,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Сохраняет выбор пользователя («Поставить» в корзине). Правило MVP: один активный pick на матч —
- * новый заменяет прежний (тот закрывается как void). Вероятность фиксируется снимком на момент выбора.
+ * Сохраняет выбор пользователя («Сохранить прогноз» в корзине).
+ *
+ * Правило: один активный pick на матч. После подтверждения прогноз финальный —
+ * повторный выбор другого исхода отклоняется (idempotent только тот же outcome).
  */
 class PlacePick
 {
@@ -33,11 +35,13 @@ class PlacePick
         return DB::transaction(function () use ($user, $match, $outcome) {
             $active = Pick::query()->active()->where('user_id', $user->id)->where('match_id', $match->id)->lockForUpdate()->first();
 
-            if ($active?->prediction_outcome_id === $outcome->id) {
-                return $active;
-            }
+            if ($active !== null) {
+                if ($active->prediction_outcome_id === $outcome->id) {
+                    return $active;
+                }
 
-            $active?->update(['superseded_at' => now(), 'status' => PickStatus::Void, 'points' => 0]);
+                throw PickException::immutable();
+            }
 
             return Pick::create([
                 'user_id' => $user->id,

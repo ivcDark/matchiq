@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class PickController extends Controller
 {
-    /** «Поставить» в корзине: сохраняет выбор (заменяя прежний на этот матч). */
+    /** «Сохранить прогноз»: первый подтверждённый pick на матч (повторная смена — 422). */
     public function store(StorePickRequest $request, PlacePick $place, int $match): RedirectResponse
     {
         $found = FootballMatch::findOrFail($match);
@@ -27,6 +27,7 @@ class PickController extends Controller
         return back()->with('status', 'Выбор сохранён');
     }
 
+    /** Снятие pick после подтверждения запрещено (тот же ответ, что и при смене). */
     public function destroy(Request $request, CancelPick $cancel, int $match): RedirectResponse
     {
         try {

@@ -4,9 +4,9 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
-    /** Событие в корзине: { outcomeId, market, label, prob, points } — максимум одно на матч */
+    /** Черновик в корзине: { outcomeId, market, label, prob, points } — только пока нет подтверждённого pick */
     cart: { type: Object, default: null },
-    /** Сохранённый выбор: { market, label, probability, potential_points, status, points } */
+    /** Подтверждённый прогноз: финальный, сменить нельзя */
     userPick: { type: Object, default: null },
     pickOpen: { type: Boolean, default: false },
     isGuest: { type: Boolean, default: true },
@@ -15,12 +15,11 @@ const props = defineProps({
     justSaved: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['place', 'clear', 'cancel']);
+const emit = defineEmits(['place', 'clear']);
 
-const replacing = computed(
-    () => props.cart && props.userPick && props.pickOpen && props.userPick.outcome_id !== props.cart.outcomeId,
-);
-const visible = computed(() => !!props.cart || !!props.userPick);
+/** После подтверждения корзина не показывается поверх pick — только финальный выбор. */
+const draft = computed(() => (props.userPick ? null : props.cart));
+const visible = computed(() => !!draft.value || !!props.userPick);
 const settled = computed(() => props.userPick && ['won', 'lost', 'void'].includes(props.userPick.status));
 const loginHref = computed(() => route('login'));
 const registerHref = computed(() => route('register'));
@@ -34,12 +33,12 @@ const registerHref = computed(() => route('register'));
             aria-label="Ваш прогноз"
             aria-live="polite"
         >
-            <div class="miq-cart" :class="{ 'is-saved': justSaved && !cart }">
-                <!-- Событие в корзине -->
-                <template v-if="cart">
+            <div class="miq-cart" :class="{ 'is-saved': justSaved && !draft }">
+                <!-- Черновик до подтверждения -->
+                <template v-if="draft">
                     <div class="miq-cart-head">
                         <span class="miq-cart-badge">Ваш прогноз</span>
-                        <span class="miq-cart-rule">одно событие до старта</span>
+                        <span class="miq-cart-rule">одно событие · после сохранения не изменить</span>
                         <button
                             type="button"
                             class="miq-cart-x"
@@ -53,18 +52,15 @@ const registerHref = computed(() => route('register'));
 
                     <div class="miq-cart-item">
                         <div class="min-w-0">
-                            <p class="miq-cart-market">{{ cart.market }}</p>
-                            <p class="miq-cart-label">{{ cart.label }}</p>
+                            <p class="miq-cart-market">{{ draft.market }}</p>
+                            <p class="miq-cart-label">{{ draft.label }}</p>
                         </div>
                         <div class="miq-cart-reward">
-                            <span class="miq-cart-pts num-display">{{ formatPoints(cart.points) }}</span>
-                            <span class="miq-cart-prob">вероятность {{ cart.prob }}%</span>
+                            <span class="miq-cart-pts num-display">{{ formatPoints(draft.points) }}</span>
+                            <span class="miq-cart-prob">вероятность {{ draft.prob }}%</span>
                         </div>
                     </div>
 
-                    <p v-if="replacing" class="miq-cart-note">
-                        Заменит ваш выбор: <b>{{ userPick.label }}</b>
-                    </p>
                     <p v-if="error" class="miq-cart-error" role="alert">{{ error }}</p>
 
                     <template v-if="isGuest">
@@ -82,11 +78,11 @@ const registerHref = computed(() => route('register'));
                         :disabled="busy"
                         @click="emit('place')"
                     >
-                        {{ busy ? 'Сохраняем…' : replacing ? 'Изменить прогноз' : `Сохранить прогноз · ${formatPoints(cart.points)}` }}
+                        {{ busy ? 'Сохраняем…' : `Сохранить прогноз · ${formatPoints(draft.points)}` }}
                     </button>
                 </template>
 
-                <!-- Уже сохранённый выбор -->
+                <!-- Подтверждённый финальный выбор -->
                 <template v-else-if="userPick">
                     <div class="miq-cart-head">
                         <span class="miq-cart-badge" :class="{ 'is-won': userPick.status === 'won', 'is-lost': userPick.status === 'lost' }">
@@ -115,11 +111,8 @@ const registerHref = computed(() => route('register'));
                     </div>
 
                     <p v-if="error" class="miq-cart-error" role="alert">{{ error }}</p>
-                    <p v-if="pickOpen" class="miq-cart-hint">
-                        Хотите другое? Выберите событие — оно заменит текущее.
-                        <button type="button" class="miq-cart-link" :disabled="busy" @click="emit('cancel')">
-                            Снять выбор
-                        </button>
+                    <p v-if="userPick.status === 'pending' && pickOpen" class="miq-cart-hint">
+                        Прогноз зафиксирован — изменить его нельзя.
                     </p>
                 </template>
             </div>

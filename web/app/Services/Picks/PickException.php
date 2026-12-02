@@ -16,4 +16,10 @@ class PickException extends RuntimeException
     {
         return new self('Это событие недоступно для выбора. Обновите страницу.');
     }
+
+    /** Прогноз уже подтверждён: заменить или снять нельзя (продуктовое правило). */
+    public static function immutable(): self
+    {
+        return new self('Прогноз уже сохранён и изменить его нельзя.');
+    }
 }

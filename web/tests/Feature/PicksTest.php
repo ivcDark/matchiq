@@ -155,30 +155,49 @@ class PicksTest extends TestCase
             ->has('matches.0.top_market.popular_pct'));
     }
 
-    public function test_only_one_active_pick_per_match_new_one_replaces_old(): void
+    public function test_confirmed_pick_cannot_be_changed_or_cancelled(): void
     {
         $user = User::factory()->create();
+        $first = $this->outcome('btts', 'yes');
+        $other = $this->outcome('result_1x2', 'home');
 
-        $this->place($user, $this->outcome('btts', 'yes'));
-        $this->place($user, $this->outcome('result_1x2', 'home'));
-        $this->place($user, $this->outcome('result_1x2', 'home'));
+        $this->place($user, $first)->assertRedirect()->assertSessionHasNoErrors();
 
+        $this->place($user, $other)
+            ->assertRedirect()
+            ->assertSessionHasErrors(['pick' => 'Прогноз уже сохранён и изменить его нельзя.']);
+
+        $this->place($user, $first)->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->actingAs($user)->delete(route('picks.destroy', $this->match->id))
+            ->assertRedirect()
+            ->assertSessionHasErrors(['pick' => 'Прогноз уже сохранён и изменить его нельзя.']);
+
+        $this->assertSame(1, Pick::count());
         $this->assertSame(1, Pick::active()->count());
-        $this->assertSame('home', Pick::active()->sole()->outcome_key);
-        $this->assertSame(2, Pick::count());
-        $this->assertSame(PickStatus::Void, Pick::whereNotNull('superseded_at')->sole()->status);
+        $pick = Pick::active()->sole();
+        $this->assertSame($first->id, $pick->prediction_outcome_id);
+        $this->assertSame('yes', $pick->outcome_key);
+        $this->assertSame(PickStatus::Pending, $pick->status);
+        $this->assertNull($pick->superseded_at);
+
+        $this->actingAs($user)->get(route('matches.show', $this->match->id))->assertInertia(fn ($page) => $page
+            ->where('userPick.outcome_id', $first->id)
+            ->where('userPick.status', 'pending'));
     }
 
-    public function test_pick_can_be_cancelled_before_kickoff(): void
+    public function test_first_pick_on_match_succeeds_and_home_lists_it_readonly(): void
     {
         $user = User::factory()->create();
-        $this->place($user, $this->outcome('btts', 'no'));
+        $outcome = $this->outcome('btts', 'no');
 
-        $this->actingAs($user)->delete(route('picks.destroy', $this->match->id))->assertRedirect();
+        $this->place($user, $outcome)->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertSame(0, Pick::active()->count());
-        $this->actingAs($user)->get(route('matches.show', $this->match->id))
-            ->assertInertia(fn ($page) => $page->where('userPick', null));
+        $this->assertSame(1, Pick::active()->count());
+        $this->actingAs($user)->get('/')->assertInertia(fn ($page) => $page
+            ->where('matches.0.user_pick.outcome_id', $outcome->id)
+            ->where('matches.0.user_pick.label', 'Нет')
+            ->where('matches.0.user_pick.status', 'pending'));
     }
 
     public function test_pick_is_closed_after_kickoff_and_for_foreign_outcome(): void

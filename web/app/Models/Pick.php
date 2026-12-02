@@ -57,7 +57,11 @@ class Pick extends Model
         return $this->belongsTo(MarketType::class);
     }
 
-    /** Действующий выбор (не заменённый новым). */
+    /**
+     * Действующий выбор на матч.
+     * После подтверждения pick финальный (сменить нельзя); superseded_at остаётся
+     * для void/истории (например, отмена матча), не для пользовательской замены.
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull('superseded_at');
