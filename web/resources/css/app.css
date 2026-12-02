@@ -4491,18 +4491,6 @@
         outline: none;
     }
 
-    .miq-rail-details > summary {
-        list-style: none;
-    }
-
-    .miq-rail-details > summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .miq-rail-details:not([open]) > summary {
-        border-bottom-color: transparent;
-    }
-
     /* —— Главная: полоса «как считаем» —— */
     .miq-trust {
         @apply rounded-lg border px-4 py-2.5;

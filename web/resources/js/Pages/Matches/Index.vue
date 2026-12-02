@@ -1346,11 +1346,15 @@ const listKey = computed(
                         </ul>
                     </section>
 
-                    <details v-if="widgets.hotScorers?.length" class="miq-panel miq-rail-details">
-                        <summary class="miq-panel-head cursor-pointer select-none">
+                    <section
+                        v-if="widgets.hotScorers?.length"
+                        class="miq-panel"
+                        aria-label="Скорострелы"
+                    >
+                        <div class="miq-panel-head">
                             <h2 class="miq-panel-title">Скорострелы</h2>
                             <p class="text-xs text-miq-muted">топ мира · Гол/90 · год</p>
-                        </summary>
+                        </div>
                         <ul class="divide-y divide-miq-line/50">
                             <li
                                 v-for="row in widgets.hotScorers"
@@ -1381,7 +1385,7 @@ const listKey = computed(
                                 </div>
                             </li>
                         </ul>
-                    </details>
+                    </section>
                 </aside>
             </div>
 
