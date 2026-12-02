@@ -1336,7 +1336,8 @@
     }
 
     .miq-match-hero-venue {
-        @apply mt-2 border-t border-miq-line/50 pt-1.5;
+        @apply mt-2 border-t pt-1.5;
+        border-color: color-mix(in srgb, var(--miq-line) 50%, transparent);
     }
 
     .miq-match-page .miq-panel-head {
