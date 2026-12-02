@@ -1088,23 +1088,23 @@ const listKey = computed(
                                         <li v-for="match in group.matches" :key="match.id">
                                             <Link
                                                 :href="matchShowHref(match)"
-                                                class="miq-match-row px-3.5 py-3"
+                                                class="miq-match-row px-3 py-2"
                                             >
                                                 <div class="miq-hm">
                                                     <div class="miq-hm-time">
                                                         <p
                                                             v-if="match.status === 'live'"
-                                                            class="text-xs font-bold uppercase tracking-wide text-miq-live"
+                                                            class="text-[11px] font-bold uppercase tracking-wide text-miq-live"
                                                         >
                                                             Live
                                                         </p>
                                                         <p
                                                             v-else
-                                                            class="text-sm font-semibold tabular-nums text-miq-ink-soft"
+                                                            class="text-[13px] font-semibold tabular-nums text-miq-ink-soft"
                                                         >
                                                             {{ formatKickoff(match.kickoff_at) }}
                                                         </p>
-                                                        <p class="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-miq-muted">
+                                                        <p class="mt-px text-[9px] font-semibold uppercase tracking-wide text-miq-muted">
                                                             {{ statusLabel(match.status) }}
                                                         </p>
                                                     </div>
@@ -1115,7 +1115,7 @@ const listKey = computed(
                                                             :key="t.side"
                                                             class="miq-hm-team"
                                                         >
-                                                            <TeamLogo :src="t.logo" :name="t.name" :size="22" />
+                                                            <TeamLogo :src="t.logo" :name="t.name" :size="20" />
                                                             <span class="miq-team-name miq-display" :title="t.name">{{ t.name }}</span>
                                                             <span
                                                                 v-if="t.form.length"

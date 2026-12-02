@@ -30,13 +30,13 @@ const preview = computed(() => (typeof props.match.preview === 'string' ? props.
         <div class="miq-motd-body">
             <div class="miq-motd-teams miq-display">
                 <span class="miq-motd-team">
-                    <TeamLogo :src="match.home_logo" :name="match.home" :size="34" />
+                    <TeamLogo :src="match.home_logo" :name="match.home" :size="28" />
                     <span class="miq-motd-name">{{ match.home }}</span>
                 </span>
                 <span class="miq-motd-vs" aria-hidden="true">—</span>
                 <span class="miq-motd-team miq-motd-team--away">
                     <span class="miq-motd-name">{{ match.away }}</span>
-                    <TeamLogo :src="match.away_logo" :name="match.away" :size="34" />
+                    <TeamLogo :src="match.away_logo" :name="match.away" :size="28" />
                 </span>
             </div>
 
