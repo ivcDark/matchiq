@@ -7,7 +7,10 @@ use App\Enums\MarketCategory;
 use App\Enums\MatchStatus;
 use App\Models\FootballMatch;
 use App\Models\MatchPreview;
+use App\Models\Pick;
 use App\Models\PredictionOutcome;
+use App\Repositories\PickRepository;
+use App\Support\RatingRules;
 
 final class MatchRowPayload
 {
@@ -23,13 +26,19 @@ final class MatchRowPayload
      *
      * @return array<string, mixed>
      */
-    public static function make(FootballMatch $match, TeamForm $form, ?MatchPreview $preview = null): array
+    public static function make(
+        FootballMatch $match,
+        TeamForm $form,
+        ?MatchPreview $preview = null,
+        array $popularity = [],
+        ?Pick $userPick = null,
+    ): array
     {
         $locale = config('matchiq.ui_locale');
         $prediction = $match->currentPrediction;
         $pct = static fn ($p): ?int => $p === null ? null : (int) round(((float) $p) * 100);
         $showProbs = $prediction !== null && $match->status !== MatchStatus::Finished;
-        $markets = $showProbs ? self::topMarkets($prediction->outcomes, (string) $locale) : [];
+        $markets = $showProbs ? self::topMarkets($prediction->outcomes, $popularity, (string) $locale) : [];
 
         return [
             'id' => $match->id,
@@ -51,16 +60,19 @@ final class MatchRowPayload
             'top_market' => $markets[0] ?? null,
             'top_markets' => $markets,
             'preview' => self::previewText($preview),
+            'user_pick' => MatchMarketsPayload::userPick($userPick, $prediction, (string) $locale),
         ];
     }
 
     /**
      * @param  iterable<PredictionOutcome>  $outcomes
-     * @return list<array{label: string, market: string, prob: int}>
+     * @param  array<string, int>  $popularity
+     * @return list<array{outcome_id: int, label: string, market: string, prob: int, points: int, popular_pct: int|null, picks_total: int}>
      */
-    private static function topMarkets(iterable $outcomes, string $locale): array
+    private static function topMarkets(iterable $outcomes, array $popularity, string $locale): array
     {
         $rows = [];
+        $totalPicks = array_sum($popularity);
 
         foreach ($outcomes as $outcome) {
             $type = $outcome->marketType;
@@ -72,11 +84,21 @@ final class MatchRowPayload
                 ?? $outcome->outcome_key;
             $line = $outcome->line === null ? '' : ' '.rtrim(rtrim((string) $outcome->line, '0'), '.');
             $name = (string) $type->localized('name', $locale);
+            $probability = (int) round(((float) $outcome->probability) * 100);
+            $count = $popularity[PickRepository::key(
+                $type->id,
+                $outcome->line === null ? null : (float) $outcome->line,
+                $outcome->outcome_key,
+            )] ?? 0;
 
             $rows[] = [
+                'outcome_id' => $outcome->id,
                 'label' => $type->has_line ? trim($label.$line) : trim($name.': '.$label),
                 'market' => $name,
-                'prob' => (int) round(((float) $outcome->probability) * 100),
+                'prob' => $probability,
+                'points' => RatingRules::points($probability),
+                'popular_pct' => $totalPicks > 0 ? (int) round($count / $totalPicks * 100) : null,
+                'picks_total' => $totalPicks,
             ];
         }
 

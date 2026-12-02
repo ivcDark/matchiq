@@ -143,7 +143,16 @@ class PicksTest extends TestCase
             ->where('userPick.probability', $pct)
             ->where('userPick.potential_points', 100 - $pct)
             ->where('markets.3.outcomes.0.popular_pct', 100)
+            ->where('markets.3.outcomes.1.popular_pct', 0)
             ->where('markets.3.popular_pct', 100));
+
+        $this->actingAs($user)->get('/')->assertInertia(fn ($page) => $page
+            ->where('matches.0.user_pick.outcome_id', $outcome->id)
+            ->where('matches.0.user_pick.label', 'ТБ 2.5')
+            ->where('matches.0.user_pick.status', 'pending')
+            ->where('matches.0.top_market.picks_total', 1)
+            ->has('matches.0.top_market.points')
+            ->has('matches.0.top_market.popular_pct'));
     }
 
     public function test_only_one_active_pick_per_match_new_one_replaces_old(): void
@@ -217,6 +226,13 @@ class PicksTest extends TestCase
         $this->assertFalse($under->fresh()->is_hit);
 
         $this->assertSame(['resolved' => 0, 'pending' => 0, 'void' => 0], app(ResolveMatchPicks::class)->handle($this->match->fresh()));
+
+        $this->actingAs($winner)->get(route('matches.show', $this->match->id))->assertInertia(fn ($page) => $page
+            ->where('pickOpen', false)
+            ->where('userPick.status', 'won')
+            ->where('userPick.points', $won->points)
+            ->where('markets.3.outcomes.0.hit', true)
+            ->where('markets.3.outcomes.1.hit', false));
     }
 
     public function test_resolve_waits_for_stats_needed_by_the_market(): void
@@ -226,6 +242,11 @@ class PicksTest extends TestCase
         $this->match->update(['status' => MatchStatus::Finished, 'home_goals' => 1, 'away_goals' => 0]);
 
         $this->assertSame(['resolved' => 0, 'pending' => 1, 'void' => 0], app(ResolveMatchPicks::class)->handle($this->match->fresh()));
+
+        $this->actingAs($user)->get(route('matches.show', $this->match->id))->assertInertia(fn ($page) => $page
+            ->where('pickOpen', false)
+            ->where('userPick.status', 'pending')
+            ->where('userPick.points', 0));
 
         foreach (['zenit' => 6, 'spartak' => 5] as $team => $corners) {
             MatchTeamStat::create([

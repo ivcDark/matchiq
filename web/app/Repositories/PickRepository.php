@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Enums\PickStatus;
 use App\Models\Pick;
+use Illuminate\Support\Collection;
 
 /** Чтение picks для страницы матча (запись — в Services/Picks). */
 class PickRepository
@@ -16,6 +17,27 @@ class PickRepository
             ->where('user_id', $userId)
             ->where('match_id', $matchId)
             ->first();
+    }
+
+    /**
+     * Действующие прогнозы пользователя для списка матчей, ключ — match_id.
+     *
+     * @param  list<int>  $matchIds
+     * @return Collection<int, Pick>
+     */
+    public function activeForMatches(int $userId, array $matchIds): Collection
+    {
+        if ($matchIds === []) {
+            return new Collection;
+        }
+
+        return Pick::query()
+            ->with('marketType.outcomes')
+            ->active()
+            ->where('user_id', $userId)
+            ->whereIn('match_id', $matchIds)
+            ->get()
+            ->keyBy('match_id');
     }
 
     /**
@@ -36,6 +58,38 @@ class PickRepository
         $counts = [];
         foreach ($rows as $row) {
             $counts[self::key($row->market_type_id, $row->line === null ? null : (float) $row->line, $row->outcome_key)] = (int) $row->total;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Пакетная популярность событий для списка матчей.
+     *
+     * @param  list<int>  $matchIds
+     * @return array<int, array<string, int>>
+     */
+    public function popularityForMatches(array $matchIds): array
+    {
+        if ($matchIds === []) {
+            return [];
+        }
+
+        $rows = Pick::query()
+            ->active()
+            ->whereIn('match_id', $matchIds)
+            ->where('status', '!=', PickStatus::Void)
+            ->selectRaw('match_id, market_type_id, line, outcome_key, count(*) as total')
+            ->groupBy('match_id', 'market_type_id', 'line', 'outcome_key')
+            ->get();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row->match_id][self::key(
+                (int) $row->market_type_id,
+                $row->line === null ? null : (float) $row->line,
+                (string) $row->outcome_key,
+            )] = (int) $row->total;
         }
 
         return $counts;

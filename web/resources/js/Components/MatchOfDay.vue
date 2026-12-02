@@ -45,22 +45,29 @@ const preview = computed(() => (typeof props.match.preview === 'string' ? props.
             <div v-if="markets.length" class="miq-motd-markets" aria-label="Лучшие события">
                 <span
                     v-for="m in markets"
-                    :key="m.label"
-                    class="miq-market-chip"
+                    :key="m.outcome_id || m.label"
+                    class="miq-market-chip miq-market-chip--signals"
                     :title="m.market"
                 >
                     <span class="miq-market-label">{{ m.label }}</span>
-                    <span class="miq-market-dot" aria-hidden="true">·</span>
-                    <span class="miq-odds-val">{{ m.prob }}%</span>
+                    <span class="miq-market-signal"><small>ИИ</small>{{ m.prob }}%</span>
+                    <span class="miq-market-signal"><small>Люди</small>{{ m.popular_pct != null ? `${m.popular_pct}%` : '—' }}</span>
+                    <span class="miq-market-signal is-points"><small>Очки</small>+{{ m.points }}</span>
                 </span>
             </div>
 
             <div class="miq-motd-foot">
-                <p class="miq-motd-preview" :class="{ 'is-stub': !preview }">
+                <p v-if="preview" class="miq-motd-preview">
                     <span class="miq-motd-ai">AI</span>
-                    {{ preview || 'AI-превью появится вместе с прогнозом модели.' }}
+                    {{ preview }}
                 </p>
-                <Link :href="href" class="miq-motd-cta">События</Link>
+                <p v-else-if="match.user_pick" class="miq-motd-user-pick">
+                    Ваш прогноз: <b>{{ match.user_pick.label }}</b>
+                    <span>· +{{ match.user_pick.potential_points }} при успехе</span>
+                </p>
+                <Link :href="href" class="miq-motd-cta">
+                    {{ match.user_pick ? 'Открыть прогноз' : 'Сделать прогноз' }}
+                </Link>
             </div>
         </div>
     </article>

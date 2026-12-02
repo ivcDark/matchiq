@@ -31,19 +31,19 @@ const registerHref = computed(() => route('register'));
         <aside
             v-if="visible"
             class="miq-cart-dock"
-            aria-label="Корзина события"
+            aria-label="Ваш прогноз"
             aria-live="polite"
         >
             <div class="miq-cart" :class="{ 'is-saved': justSaved && !cart }">
                 <!-- Событие в корзине -->
                 <template v-if="cart">
                     <div class="miq-cart-head">
-                        <span class="miq-cart-badge">Корзина <b>1</b></span>
-                        <span class="miq-cart-rule">1 событие на матч</span>
+                        <span class="miq-cart-badge">Ваш прогноз</span>
+                        <span class="miq-cart-rule">одно событие до старта</span>
                         <button
                             type="button"
                             class="miq-cart-x"
-                            aria-label="Убрать событие из корзины"
+                            aria-label="Убрать событие из прогноза"
                             :disabled="busy"
                             @click="emit('clear')"
                         >
@@ -68,11 +68,11 @@ const registerHref = computed(() => route('register'));
                     <p v-if="error" class="miq-cart-error" role="alert">{{ error }}</p>
 
                     <template v-if="isGuest">
-                        <Link :href="loginHref" class="miq-cart-cta">Войти и поставить</Link>
+                        <Link :href="loginHref" class="miq-cart-cta">Войти, чтобы сохранить прогноз</Link>
                         <p class="miq-cart-guest">
                             Нет аккаунта?
                             <Link :href="registerHref" class="font-semibold underline-offset-2 hover:underline">Регистрация</Link>
-                            · выбор в корзине сохранится
+                            · выбранное событие сохранится
                         </p>
                     </template>
                     <button
@@ -82,7 +82,7 @@ const registerHref = computed(() => route('register'));
                         :disabled="busy"
                         @click="emit('place')"
                     >
-                        {{ busy ? 'Сохраняем…' : replacing ? 'Заменить выбор' : 'Поставить' }}
+                        {{ busy ? 'Сохраняем…' : replacing ? 'Изменить прогноз' : `Сохранить прогноз · ${formatPoints(cart.points)}` }}
                     </button>
                 </template>
 
@@ -90,7 +90,7 @@ const registerHref = computed(() => route('register'));
                 <template v-else-if="userPick">
                     <div class="miq-cart-head">
                         <span class="miq-cart-badge" :class="{ 'is-won': userPick.status === 'won', 'is-lost': userPick.status === 'lost' }">
-                            {{ justSaved ? 'Выбор сохранён' : 'Ваш выбор на матч' }}
+                            {{ justSaved ? 'Прогноз сохранён' : 'Ваш прогноз на матч' }}
                         </span>
                     </div>
 

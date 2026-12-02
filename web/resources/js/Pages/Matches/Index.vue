@@ -29,11 +29,6 @@ const props = defineProps({
             hotScorers: [],
         }),
     },
-    /** Точность модели для полосы доверия; `is_placeholder` — значение-заглушка, пока нет реальной метрики. */
-    modelStats: {
-        type: Object,
-        default: () => ({ hit_rate: null, is_placeholder: false }),
-    },
 });
 
 /** Сколько лиг выводим чипами в sticky-строке; остальные — в поповере «Все лиги». */
@@ -89,7 +84,6 @@ function countryFlagSrcset(country) {
 const railTabs = [
     { id: 'standings', label: 'Таблица' },
     { id: 'scorers', label: 'Бомбардиры' },
-    { id: 'previews', label: 'Превью', mobileOnly: true },
 ];
 
 const soonHint = ref(null);
@@ -706,21 +700,24 @@ const featured = computed(() => {
     ));
 });
 
-/** «Превью матчей» в рейле: заголовок — первое предложение AI-превью, иначе вопрос-заглушка. */
+/** В рейле показываем только реальный текст модели — без контентных заглушек. */
 const previewItems = computed(() => {
-    const items = upcomingMatches.value.map(({ match, leagueLabel }) => {
+    const items = upcomingMatches.value.flatMap(({ match, leagueLabel }) => {
         const text = typeof match.preview === 'string' ? match.preview.trim() : '';
-        return {
+        if (!text) return [];
+        return [{
             id: match.id,
             href: matchShowHref(match),
-            title: text ? firstSentence(text) : `${match.home} — ${match.away}: кто возьмёт верх?`,
+            title: firstSentence(text),
             meta: `${leagueLabel} · ${formatKickoff(match.kickoff_at)}`,
-            hasPreview: text !== '',
-        };
+        }];
     });
-    items.sort((a, b) => Number(b.hasPreview) - Number(a.hasPreview));
     return items.slice(0, 5);
 });
+
+const openPicks = computed(() => upcomingMatches.value
+    .filter(({ match }) => match.user_pick)
+    .slice(0, 4));
 
 const listKey = computed(
     () => `${props.selectedLeagues.join(',')}-${selectedDateKey.value}`,
@@ -1143,12 +1140,18 @@ const listKey = computed(
                                                         <MatchProbTiles :match="match" />
                                                         <span
                                                             v-if="bestMarkets(match, 1).length"
-                                                            class="miq-market-chip"
+                                                            class="miq-market-chip miq-market-chip--row"
                                                             :title="bestMarkets(match, 1)[0].market"
                                                         >
                                                             <span class="miq-market-label">{{ bestMarkets(match, 1)[0].label }}</span>
-                                                            <span class="miq-market-dot" aria-hidden="true">·</span>
-                                                            <span class="miq-odds-val">{{ bestMarkets(match, 1)[0].prob }}%</span>
+                                                            <span class="miq-market-row-signal">ИИ {{ bestMarkets(match, 1)[0].prob }}%</span>
+                                                            <span class="miq-market-row-signal">
+                                                                Люди {{ bestMarkets(match, 1)[0].popular_pct != null ? `${bestMarkets(match, 1)[0].popular_pct}%` : '—' }}
+                                                            </span>
+                                                            <span class="miq-market-row-points">+{{ bestMarkets(match, 1)[0].points }}</span>
+                                                        </span>
+                                                        <span v-if="match.user_pick" class="miq-match-user-pick">
+                                                            Ваш прогноз · {{ match.user_pick.label }}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -1162,6 +1165,45 @@ const listKey = computed(
                 </div>
 
                 <aside class="min-w-0 space-y-4" aria-label="Обзор лиги">
+                    <section v-if="openPicks.length" class="miq-panel" aria-label="Ваши открытые прогнозы">
+                        <div class="miq-panel-head">
+                            <h2 class="miq-panel-title">Ваши прогнозы</h2>
+                            <Link :href="route('me')" class="miq-panel-link">Все →</Link>
+                        </div>
+                        <ul class="divide-y divide-miq-line/50">
+                            <li v-for="{ match, leagueLabel } in openPicks" :key="`pick-${match.id}`">
+                                <Link :href="matchShowHref(match)" class="miq-decision-item">
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-bold text-miq-ink">
+                                            {{ match.home }} — {{ match.away }}
+                                        </p>
+                                        <p class="mt-0.5 truncate text-[11px] text-miq-muted">
+                                            {{ leagueLabel }} · {{ match.user_pick.market }} · {{ match.user_pick.label }}
+                                        </p>
+                                    </div>
+                                    <span class="miq-decision-points">+{{ match.user_pick.potential_points }}</span>
+                                </Link>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section v-if="previewItems.length" class="miq-panel" aria-label="Прогнозы модели">
+                        <div class="miq-panel-head">
+                            <h2 class="miq-panel-title">Прогнозы модели</h2>
+                            <p class="text-xs text-miq-muted">AI</p>
+                        </div>
+                        <ul class="divide-y divide-miq-line/50">
+                            <li v-for="item in previewItems" :key="item.id">
+                                <Link :href="item.href" class="miq-preview-item">
+                                    <p class="text-sm font-semibold leading-snug text-miq-ink">
+                                        {{ item.title }}
+                                    </p>
+                                    <p class="mt-1 truncate text-[11px] text-miq-muted">{{ item.meta }}</p>
+                                </Link>
+                            </li>
+                        </ul>
+                    </section>
+
                     <div class="lg:hidden">
                         <div
                             class="flex gap-1 rounded-md border border-miq-line/80 bg-white/60 p-0.5"
@@ -1185,7 +1227,6 @@ const listKey = computed(
 
                     <section
                         class="miq-panel"
-                        :class="{ 'hidden lg:block': railTab === 'previews' }"
                         aria-label="Таблица и бомбардиры"
                     >
                         <div class="miq-panel-head miq-rail-head">
@@ -1315,38 +1356,6 @@ const listKey = computed(
                     </section>
 
                     <section
-                        class="miq-panel"
-                        :class="{ 'hidden lg:block': railTab !== 'previews' }"
-                        aria-label="Превью матчей"
-                    >
-                        <div class="miq-panel-head">
-                            <h2 class="miq-panel-title">Превью матчей</h2>
-                            <p class="text-xs text-miq-muted">AI</p>
-                        </div>
-                        <ul class="divide-y divide-miq-line/50">
-                            <li v-if="!previewItems.length" class="px-3.5 py-4 text-sm text-miq-muted">
-                                Нет предстоящих матчей для превью
-                            </li>
-                            <li v-for="item in previewItems" :key="item.id">
-                                <Link :href="item.href" class="miq-preview-item">
-                                    <p class="text-sm font-semibold leading-snug text-miq-ink">
-                                        {{ item.title }}
-                                    </p>
-                                    <p class="mt-1 flex items-center gap-1.5 text-[11px] text-miq-muted">
-                                        <span
-                                            class="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                                            :class="item.hasPreview
-                                                ? 'bg-miq-mist-deep/80 text-miq-pitch-deep'
-                                                : 'bg-miq-mist-deep/50 text-miq-muted'"
-                                        >{{ item.hasPreview ? 'AI' : 'скоро' }}</span>
-                                        <span class="truncate">{{ item.meta }}</span>
-                                    </p>
-                                </Link>
-                            </li>
-                        </ul>
-                    </section>
-
-                    <section
                         v-if="widgets.hotScorers?.length"
                         class="miq-panel"
                         aria-label="Скорострелы"
@@ -1389,11 +1398,7 @@ const listKey = computed(
                 </aside>
             </div>
 
-            <ModelTrustStrip
-                class="mt-5"
-                :hit-rate="modelStats?.hit_rate ?? null"
-                :is-placeholder="Boolean(modelStats?.is_placeholder)"
-            />
+            <ModelTrustStrip class="mt-5" />
         </template>
 
         <section

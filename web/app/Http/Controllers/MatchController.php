@@ -13,7 +13,12 @@ class MatchController extends Controller
 {
     public function index(MatchIndexRequest $request, BuildMatchesIndex $index): MatchesIndexResponse
     {
-        return $index->handle($request->leagueInput(), $request->dateInput(), $request->periodInput());
+        return $index->handle(
+            $request->leagueInput(),
+            $request->dateInput(),
+            $request->periodInput(),
+            $request->user(),
+        );
     }
 
     public function show(Request $request, BuildMatchShow $show, int $match): MatchShowResponse

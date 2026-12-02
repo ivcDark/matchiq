@@ -11,8 +11,10 @@ use App\Http\Responses\Matches\LeaguePayload;
 use App\Http\Responses\Matches\MatchesIndexResponse;
 use App\Http\Responses\Matches\MatchRowPayload;
 use App\Models\Competition;
+use App\Models\User;
 use App\Repositories\CompetitionCatalogRepository;
 use App\Repositories\MatchCatalogRepository;
+use App\Repositories\PickRepository;
 
 /** Главная: лиги из БД, матчи выбранного дня выбранных лиг, виджеты по первой выбранной лиге. */
 class BuildMatchesIndex
@@ -29,9 +31,10 @@ class BuildMatchesIndex
     public function __construct(
         private readonly CompetitionCatalogRepository $competitions,
         private readonly MatchCatalogRepository $matches,
+        private readonly PickRepository $picks,
     ) {}
 
-    public function handle(mixed $leagueInput, ?string $dateInput, ?string $periodInput): MatchesIndexResponse
+    public function handle(mixed $leagueInput, ?string $dateInput, ?string $periodInput, ?User $user = null): MatchesIndexResponse
     {
         $visible = $this->competitions->listVisible();
         $active = $visible->where('status', CompetitionStatus::Live)->keyBy('slug');
@@ -52,22 +55,29 @@ class BuildMatchesIndex
         ));
 
         $previews = $this->matches->previewsForMatches($listed->pluck('id')->all(), (string) config('matchiq.ui_locale'));
+        $matchIds = $listed->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $popularity = $this->picks->popularityForMatches($matchIds);
+        $userPicks = $user === null
+            ? collect()
+            : $this->picks->activeForMatches($user->id, $matchIds);
 
         $widgetSlug = $selection->widgetSlug($activeSlugs);
 
         return new MatchesIndexResponse(
             leagues: $visible->map(fn (Competition $c) => LeaguePayload::make($c))->values()->all(),
-            matches: $listed->map(fn ($m) => MatchRowPayload::make($m, $form, $previews->get($m->id)))->values()->all(),
+            matches: $listed->map(fn ($m) => MatchRowPayload::make(
+                $m,
+                $form,
+                $previews->get($m->id),
+                $popularity[$m->id] ?? [],
+                $userPicks->get($m->id),
+            ))->values()->all(),
             selection: $selection,
             day: $day,
             widgets: $this->widgets(
                 $widgetSlug === null ? null : $active->get($widgetSlug),
                 $this->hotScorers($active->pluck('id')->all()),
             ),
-            modelStats: [
-                'hit_rate' => config('matchiq.model_hit_rate_placeholder'),
-                'is_placeholder' => true,
-            ],
         );
     }
 

@@ -154,7 +154,7 @@ function formatNumber(n) {
             <SeasonNote v-if="period === 'season' && season" :season="season" />
 
             <p class="miq-lb-rules">
-                Соберите событие в корзину и нажмите «Поставить» — одно на матч, до старта.
+                Сохраните один прогноз на матч до старта.
                 Если оно сыграло: чем ниже вероятность модели, тем больше очков. Промах — 0.
             </p>
 
@@ -164,7 +164,7 @@ function formatNumber(n) {
             >
                 В этом периоде ещё нет выборов —
                 <Link :href="route('matches.index')" class="font-semibold text-miq-pitch hover:underline">
-                    поставьте первое событие на матче
+                    сделайте первый прогноз на матч
                 </Link>.
             </div>
 

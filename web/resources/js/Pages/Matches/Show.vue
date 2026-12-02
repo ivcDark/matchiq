@@ -9,7 +9,7 @@ import MatchStatIcon from '@/Components/MatchStatIcon.vue';
 import MatchStatRows from '@/Components/MatchStatRows.vue';
 import PlayerAvatar from '@/Components/PlayerAvatar.vue';
 import { DEFAULT_APP_TIMEZONE, formatInZone } from '@/lib/appTime';
-import { formatPoints } from '@/lib/rating';
+import { pickStatusText } from '@/lib/rating';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 
@@ -109,7 +109,7 @@ const MARKET_CATEGORY_TITLE = {
 const activeFilter = ref('best');
 const activeMarketCategory = ref('results');
 
-/** Корзина: максимум одно событие на матч; сохраняется только по «Поставить». */
+/** Черновик прогноза: максимум одно событие на матч; сохраняется отдельным действием. */
 const cart = ref(null);
 const cartBusy = ref(false);
 const cartError = ref('');
@@ -207,7 +207,14 @@ const centerTabs = computed(() => [
     { id: 'analytics', label: 'Прогноз' },
 ]);
 const centerTab = ref('summary');
-const showAnalytics = computed(() => !props.matchCenter || centerTab.value === 'analytics');
+const scheduledTab = ref('forecast');
+const isScheduled = computed(() => props.match?.status === 'scheduled');
+const showPrediction = computed(() => (
+    props.matchCenter ? centerTab.value === 'analytics' : !isScheduled.value || scheduledTab.value === 'forecast'
+));
+const showPrematchStats = computed(() => (
+    !props.matchCenter && (!isScheduled.value || scheduledTab.value === 'stats')
+));
 
 const pickClosed = computed(() => !props.pickOpen);
 const matchStarted = computed(() => {
@@ -1005,6 +1012,18 @@ function loginHref() {
                             · {{ weatherLine() }}
                         </p>
                     </div>
+
+                    <div
+                        v-if="match.status === 'finished' && userPick"
+                        class="miq-match-pick-result"
+                        :class="{
+                            'is-won': userPick.status === 'won',
+                            'is-lost': userPick.status === 'lost',
+                        }"
+                    >
+                        <span>Ваш прогноз · {{ userPick.market }} · {{ userPick.label }}</span>
+                        <b>{{ userPick.status === 'pending' ? 'Результат уточняется' : pickStatusText(userPick) }}</b>
+                    </div>
                 </div>
             </section>
 
@@ -1014,6 +1033,30 @@ function loginHref() {
             >
                 Хроника и статистика матча ещё загружаются.
             </p>
+
+            <div
+                v-if="isScheduled"
+                class="miq-panel animate-miq-fade-up"
+                style="animation-delay: 50ms"
+            >
+                <div class="miq-mc-tabs" role="tablist" aria-label="Разделы предстоящего матча">
+                    <button
+                        v-for="tab in [
+                            { id: 'forecast', label: 'Прогноз' },
+                            { id: 'stats', label: 'Статистика' },
+                        ]"
+                        :key="tab.id"
+                        type="button"
+                        role="tab"
+                        class="miq-mc-tab"
+                        :class="{ 'is-active': scheduledTab === tab.id }"
+                        :aria-selected="scheduledTab === tab.id"
+                        @click="scheduledTab = tab.id"
+                    >
+                        {{ tab.label }}
+                    </button>
+                </div>
+            </div>
 
             <!-- Live / finished: подменю + сводка / статистика -->
             <template v-if="matchCenter">
@@ -1064,7 +1107,7 @@ function loginHref() {
                 />
             </template>
 
-            <template v-if="showAnalytics">
+            <template v-if="showPrediction">
             <!-- 2. Forecast 1X2 + correct score -->
             <section
                 v-if="forecast"
@@ -1083,7 +1126,7 @@ function loginHref() {
                         class="miq-forecast-score"
                         aria-label="Возможный счёт"
                     >
-                        <p class="miq-forecast-score-label">Возможный счёт</p>
+                        <p class="miq-forecast-score-label">Счёт модели</p>
                         <p class="miq-forecast-score-value tabular-nums">
                             {{ forecast.score_home }}∶{{ forecast.score_away }}
                         </p>
@@ -1236,8 +1279,7 @@ function loginHref() {
                     </div>
 
                     <p class="miq-events-hint">
-                        Нажмите на событие — оно попадёт в корзину, «Поставить» сохранит выбор.
-                        1 событие на матч · чем смелее верный выбор, тем больше баллов
+                        Выберите одно событие до старта. Чем смелее верный прогноз, тем больше очков.
                     </p>
                     <p
                         v-if="matchStarted"
@@ -1296,30 +1338,40 @@ function loginHref() {
                                         class="miq-outcome-cell"
                                         :class="{ 'is-picked': isPicked(outcome.id), 'is-in-cart': isInCart(outcome.id) }"
                                     >
-                                        <div class="miq-outcome-top">
-                                            <p class="miq-outcome-label">{{ outcome.label }}</p>
-                                            <p class="miq-outcome-prob tabular-nums">
-                                                {{ outcome.prob }}<span class="miq-outcome-unit">%</span>
-                                            </p>
+                                        <p class="miq-outcome-label">{{ outcome.label }}</p>
+                                        <div class="miq-outcome-signals">
+                                            <div>
+                                                <span>Модель</span>
+                                                <b class="tabular-nums">{{ outcome.prob }}%</b>
+                                            </div>
+                                            <div>
+                                                <span>Люди</span>
+                                                <b v-if="outcome.popular_pct != null" class="tabular-nums">{{ outcome.popular_pct }}%</b>
+                                                <b v-else class="is-empty">мало прогнозов</b>
+                                            </div>
+                                            <div class="is-points">
+                                                <span>Очки</span>
+                                                <b class="tabular-nums">+{{ outcome.points }}</b>
+                                            </div>
                                         </div>
                                         <div class="miq-outcome-bar" aria-hidden="true">
                                             <span :style="{ width: `${outcome.prob}%` }" />
                                         </div>
                                         <div class="miq-outcome-foot">
                                             <div class="miq-outcome-side">
-                                                <p v-if="!pickClosed" class="miq-outcome-reward">
-                                                    {{ formatPoints(outcome.points) }}
-                                                </p>
                                                 <p class="miq-outcome-meta">
-                                                    <span v-if="outcome.popular_pct">выбрали {{ outcome.popular_pct }}%</span>
                                                     <span
-                                                        v-if="!matchCenter && outcome.hit === true"
+                                                        v-if="match.status === 'finished' && outcome.hit === true"
                                                         class="miq-outcome-hit is-yes"
-                                                    >· зашло</span>
+                                                    >зашло</span>
                                                     <span
-                                                        v-else-if="!matchCenter && outcome.hit === false"
+                                                        v-else-if="match.status === 'finished' && outcome.hit === false"
                                                         class="miq-outcome-hit"
-                                                    >· мимо</span>
+                                                    >мимо</span>
+                                                    <span
+                                                        v-else-if="match.status === 'finished' && outcome.hit == null"
+                                                        class="miq-outcome-hit is-pending"
+                                                    >результат уточняется</span>
                                                 </p>
                                             </div>
                                             <button
@@ -1330,13 +1382,13 @@ function loginHref() {
                                                 :aria-pressed="isInCart(outcome.id) || isPicked(outcome.id)"
                                                 @click="onPick(outcome)"
                                             >
-                                                {{ isInCart(outcome.id) ? 'В корзине' : isPicked(outcome.id) ? 'Ваш выбор' : 'Выбрать' }}
+                                                {{ isInCart(outcome.id) ? 'В прогнозе' : isPicked(outcome.id) ? 'Ваш прогноз' : `Выбрать · +${outcome.points}` }}
                                             </button>
                                             <span
                                                 v-else-if="isPicked(outcome.id)"
                                                 class="miq-pick-btn miq-outcome-pick is-active is-locked"
                                             >
-                                                Ваш выбор
+                                                Ваш прогноз
                                             </span>
                                         </div>
                                     </div>
@@ -1353,7 +1405,9 @@ function loginHref() {
                 </div>
             </section>
 
-            <template v-if="!matchCenter">
+            </template>
+
+            <template v-if="showPrematchStats">
 
             <!-- Trends / streaks -->
             <section
@@ -2377,8 +2431,6 @@ function loginHref() {
                     </div>
                 </article>
             </section>
-
-            </template>
 
             </template>
 

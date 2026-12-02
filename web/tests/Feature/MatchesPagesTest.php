@@ -404,16 +404,22 @@ class MatchesPagesTest extends TestCase
         $this->get('/')->assertOk()->assertInertia(fn ($page) => $page
             ->where('matches.0.home_logo', 'https://img.test/zenit.png')
             ->where('matches.0.away_logo', null)
-            ->where('matches.0.top_market', ['label' => 'ТБ 2.5', 'market' => 'Тотал голов', 'prob' => 67])
+            ->where('matches.0.top_market.label', 'ТБ 2.5')
+            ->where('matches.0.top_market.market', 'Тотал голов')
+            ->where('matches.0.top_market.prob', 67)
+            ->where('matches.0.top_market.points', 33)
+            ->where('matches.0.top_market.popular_pct', null)
+            ->where('matches.0.top_market.picks_total', 0)
+            ->has('matches.0.top_market.outcome_id')
+            ->where('matches.0.user_pick', null)
             ->has('matches.0.top_markets', 2)
             ->where('matches.0.preview', 'Зенит дома фаворит. Спартак пропускает мало.'));
     }
 
-    public function test_index_exposes_model_hit_rate_placeholder(): void
+    public function test_index_does_not_expose_unverified_model_hit_rate(): void
     {
         $this->get('/')->assertInertia(fn ($page) => $page
-            ->where('modelStats.hit_rate', 99)
-            ->where('modelStats.is_placeholder', true));
+            ->missing('modelStats'));
     }
 
     public function test_index_without_active_leagues_returns_empty_lists(): void

@@ -233,7 +233,7 @@ const navLinkBase =
                 <div
                     class="mx-auto max-w-home px-4 py-5 text-sm text-miq-muted sm:px-6"
                 >
-                    Откройте матч → события 0–100 → выберите одно в рейтинг.
+                    Откройте матч → сравните модель и выбор игроков → сохраните один прогноз в рейтинг.
                 </div>
             </footer>
         </div>
