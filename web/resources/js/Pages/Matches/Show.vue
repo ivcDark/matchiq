@@ -854,9 +854,9 @@ function loginHref() {
     <Head :title="`${match.home} — ${match.away}`" />
 
     <AppLayout>
-        <div class="miq-match-page space-y-5 sm:space-y-6" :class="{ 'has-cart': hasCart }">
+        <div class="miq-match-page space-y-3 sm:space-y-3.5" :class="{ 'has-cart': hasCart }">
             <!-- Back -->
-            <div class="animate-miq-fade-up flex flex-wrap items-center gap-3">
+            <div class="animate-miq-fade-up flex flex-wrap items-center gap-2">
                 <Link
                     :href="backHref"
                     class="inline-flex items-center gap-1.5 text-sm font-semibold text-miq-ink-soft transition hover:text-miq-pitch"
@@ -888,7 +888,7 @@ function loginHref() {
                 aria-label="Карточка матча"
             >
                 <div class="miq-match-hero">
-                    <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-miq-muted">
+                    <div class="miq-match-hero-meta flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-miq-muted sm:text-[11px]">
                         <Link
                             v-if="match.tournament_id"
                             :href="route('tournaments.show', match.tournament_id)"
@@ -910,7 +910,7 @@ function loginHref() {
 
                     <div class="miq-match-hero-teams">
                         <div class="miq-match-hero-side">
-                            <p class="miq-display text-xl font-semibold leading-tight text-miq-ink sm:text-2xl">
+                            <p class="miq-display miq-match-hero-team text-miq-ink">
                                 <Link
                                     v-if="match.home_club_id"
                                     :href="route('clubs.show', match.home_club_id)"
@@ -921,7 +921,7 @@ function loginHref() {
                             </p>
                             <div
                                 v-if="formResults('home').length"
-                                class="miq-form-sticks mt-2"
+                                class="miq-form-sticks miq-match-hero-form"
                                 :aria-label="`Форма ${match.home}`"
                             >
                                 <span
@@ -937,14 +937,14 @@ function loginHref() {
                         <div class="miq-match-hero-mid">
                             <p
                                 v-if="scoreText()"
-                                class="num-display text-3xl leading-none"
+                                class="num-display miq-match-hero-score"
                                 :class="match.status === 'live' ? 'text-miq-live' : 'text-miq-ink'"
                             >
                                 {{ scoreText() }}
                             </p>
                             <p
                                 v-else
-                                class="text-sm font-semibold uppercase tracking-wide text-miq-muted"
+                                class="miq-match-hero-vs"
                             >
                                 vs
                             </p>
@@ -953,17 +953,17 @@ function loginHref() {
                             </p>
                             <p
                                 v-else-if="match.status === 'finished'"
-                                class="mt-1 text-[11px] font-bold uppercase tracking-wider text-miq-muted"
+                                class="miq-match-hero-done"
                             >
                                 Матч завершён
                             </p>
-                            <p class="mt-1.5 text-xs font-medium tabular-nums text-miq-ink-soft sm:text-sm">
+                            <p class="miq-match-hero-kickoff tabular-nums">
                                 {{ formatKickoff(match.kickoff_at) }}
                             </p>
                         </div>
 
                         <div class="miq-match-hero-side is-away">
-                            <p class="miq-display text-xl font-semibold leading-tight text-miq-ink sm:text-2xl">
+                            <p class="miq-display miq-match-hero-team text-miq-ink">
                                 <Link
                                     v-if="match.away_club_id"
                                     :href="route('clubs.show', match.away_club_id)"
@@ -974,7 +974,7 @@ function loginHref() {
                             </p>
                             <div
                                 v-if="formResults('away').length"
-                                class="miq-form-sticks mt-2 justify-end"
+                                class="miq-form-sticks miq-match-hero-form justify-end"
                                 :aria-label="`Форма ${match.away}`"
                             >
                                 <span
@@ -990,7 +990,7 @@ function loginHref() {
 
                     <div
                         v-if="match.venue || match.referee || weatherLine()"
-                        class="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-miq-line/50 pt-3 text-xs text-miq-muted"
+                        class="miq-match-hero-venue flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-miq-muted"
                     >
                         <p v-if="match.venue">
                             <span class="font-semibold text-miq-ink-soft">Стадион</span>
@@ -1094,31 +1094,37 @@ function loginHref() {
                             class="miq-forecast-cell is-team-home"
                             :class="{ 'is-lead': forecastMaxKey() === 'home' }"
                         >
-                            <p class="miq-forecast-cell-label">П1</p>
+                            <div class="miq-forecast-cell-top">
+                                <p class="miq-forecast-cell-label">П1</p>
+                                <p class="miq-forecast-cell-pct tabular-nums">
+                                    {{ forecast.home_pct }}<span>%</span>
+                                </p>
+                            </div>
                             <p class="miq-forecast-cell-team truncate">{{ match.home }}</p>
-                            <p class="miq-forecast-cell-pct tabular-nums">
-                                {{ forecast.home_pct }}<span>%</span>
-                            </p>
                         </div>
                         <div
                             class="miq-forecast-cell is-draw"
                             :class="{ 'is-lead': forecastMaxKey() === 'draw' }"
                         >
-                            <p class="miq-forecast-cell-label">Н</p>
+                            <div class="miq-forecast-cell-top">
+                                <p class="miq-forecast-cell-label">Н</p>
+                                <p class="miq-forecast-cell-pct tabular-nums">
+                                    {{ forecast.draw_pct }}<span>%</span>
+                                </p>
+                            </div>
                             <p class="miq-forecast-cell-team">Ничья</p>
-                            <p class="miq-forecast-cell-pct tabular-nums">
-                                {{ forecast.draw_pct }}<span>%</span>
-                            </p>
                         </div>
                         <div
                             class="miq-forecast-cell is-team-away"
                             :class="{ 'is-lead': forecastMaxKey() === 'away' }"
                         >
-                            <p class="miq-forecast-cell-label">П2</p>
+                            <div class="miq-forecast-cell-top">
+                                <p class="miq-forecast-cell-label">П2</p>
+                                <p class="miq-forecast-cell-pct tabular-nums">
+                                    {{ forecast.away_pct }}<span>%</span>
+                                </p>
+                            </div>
                             <p class="miq-forecast-cell-team truncate">{{ match.away }}</p>
-                            <p class="miq-forecast-cell-pct tabular-nums">
-                                {{ forecast.away_pct }}<span>%</span>
-                            </p>
                         </div>
                     </div>
 
@@ -1185,9 +1191,9 @@ function loginHref() {
                     <p class="text-[11px] font-medium text-miq-muted">рынки · % ИИ</p>
                 </div>
 
-                <div class="px-2.5 pt-2.5 sm:px-3 sm:pt-3">
+                <div class="miq-events-toolbar">
                     <div
-                        class="inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
+                        class="miq-events-sort inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
                         role="tablist"
                         aria-label="Сортировка рынков"
                     >
@@ -1196,7 +1202,7 @@ function loginHref() {
                             :key="f.id"
                             type="button"
                             role="tab"
-                            class="miq-period"
+                            class="miq-period miq-events-sort-tab"
                             :class="{ 'is-active': activeFilter === f.id }"
                             :aria-selected="activeFilter === f.id"
                             @click="activeFilter = f.id"
@@ -1229,13 +1235,13 @@ function loginHref() {
                         </button>
                     </div>
 
-                    <p class="mt-1.5 text-[10px] leading-snug text-miq-muted sm:text-[11px]">
+                    <p class="miq-events-hint">
                         Нажмите на событие — оно попадёт в корзину, «Поставить» сохранит выбор.
                         1 событие на матч · чем смелее верный выбор, тем больше баллов
                     </p>
                     <p
                         v-if="matchStarted"
-                        class="mt-1 text-[10px] font-semibold text-miq-warn sm:text-[11px]"
+                        class="miq-events-hint is-warn"
                     >
                         Выбор закрыт — вероятности как снимок на старт
                     </p>
@@ -1243,7 +1249,7 @@ function loginHref() {
 
                 <div
                     v-if="marketGroups.some((g) => g.markets.length)"
-                    class="mt-2 space-y-3 px-2.5 pb-2.5 sm:px-3 sm:pb-3"
+                    class="miq-events-list"
                 >
                     <section
                         v-for="group in marketGroups"
@@ -1258,7 +1264,7 @@ function loginHref() {
                             {{ group.title }}
                             <span class="miq-market-group-count tabular-nums">{{ group.markets.length }}</span>
                         </h3>
-                        <ul class="space-y-1.5">
+                        <ul class="space-y-1">
                             <li
                                 v-for="market in group.markets"
                                 :key="market.id"
@@ -1290,43 +1296,49 @@ function loginHref() {
                                         class="miq-outcome-cell"
                                         :class="{ 'is-picked': isPicked(outcome.id), 'is-in-cart': isInCart(outcome.id) }"
                                     >
-                                        <p class="miq-outcome-label">{{ outcome.label }}</p>
-                                        <p class="miq-outcome-prob tabular-nums">
-                                            {{ outcome.prob }}<span class="miq-outcome-unit">%</span>
-                                        </p>
+                                        <div class="miq-outcome-top">
+                                            <p class="miq-outcome-label">{{ outcome.label }}</p>
+                                            <p class="miq-outcome-prob tabular-nums">
+                                                {{ outcome.prob }}<span class="miq-outcome-unit">%</span>
+                                            </p>
+                                        </div>
                                         <div class="miq-outcome-bar" aria-hidden="true">
                                             <span :style="{ width: `${outcome.prob}%` }" />
                                         </div>
-                                        <p v-if="!pickClosed" class="miq-outcome-reward">
-                                            {{ formatPoints(outcome.points) }}
-                                        </p>
-                                        <p class="miq-outcome-meta">
-                                            <span v-if="outcome.popular_pct">выбрали {{ outcome.popular_pct }}%</span>
+                                        <div class="miq-outcome-foot">
+                                            <div class="miq-outcome-side">
+                                                <p v-if="!pickClosed" class="miq-outcome-reward">
+                                                    {{ formatPoints(outcome.points) }}
+                                                </p>
+                                                <p class="miq-outcome-meta">
+                                                    <span v-if="outcome.popular_pct">выбрали {{ outcome.popular_pct }}%</span>
+                                                    <span
+                                                        v-if="!matchCenter && outcome.hit === true"
+                                                        class="miq-outcome-hit is-yes"
+                                                    >· зашло</span>
+                                                    <span
+                                                        v-else-if="!matchCenter && outcome.hit === false"
+                                                        class="miq-outcome-hit"
+                                                    >· мимо</span>
+                                                </p>
+                                            </div>
+                                            <button
+                                                v-if="!pickClosed"
+                                                type="button"
+                                                class="miq-pick-btn miq-outcome-pick"
+                                                :class="{ 'is-active': isPicked(outcome.id) && !isInCart(outcome.id), 'is-cart': isInCart(outcome.id) }"
+                                                :aria-pressed="isInCart(outcome.id) || isPicked(outcome.id)"
+                                                @click="onPick(outcome)"
+                                            >
+                                                {{ isInCart(outcome.id) ? 'В корзине' : isPicked(outcome.id) ? 'Ваш выбор' : 'Выбрать' }}
+                                            </button>
                                             <span
-                                                v-if="!matchCenter && outcome.hit === true"
-                                                class="miq-outcome-hit is-yes"
-                                            >· зашло</span>
-                                            <span
-                                                v-else-if="!matchCenter && outcome.hit === false"
-                                                class="miq-outcome-hit"
-                                            >· мимо</span>
-                                        </p>
-                                        <button
-                                            v-if="!pickClosed"
-                                            type="button"
-                                            class="miq-pick-btn miq-outcome-pick"
-                                            :class="{ 'is-active': isPicked(outcome.id) && !isInCart(outcome.id), 'is-cart': isInCart(outcome.id) }"
-                                            :aria-pressed="isInCart(outcome.id) || isPicked(outcome.id)"
-                                            @click="onPick(outcome)"
-                                        >
-                                            {{ isInCart(outcome.id) ? 'В корзине' : isPicked(outcome.id) ? 'Ваш выбор' : 'Выбрать' }}
-                                        </button>
-                                        <span
-                                            v-else-if="isPicked(outcome.id)"
-                                            class="miq-pick-btn miq-outcome-pick is-active is-locked"
-                                        >
-                                            Ваш выбор
-                                        </span>
+                                                v-else-if="isPicked(outcome.id)"
+                                                class="miq-pick-btn miq-outcome-pick is-active is-locked"
+                                            >
+                                                Ваш выбор
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             </li>
@@ -1335,7 +1347,7 @@ function loginHref() {
                 </div>
                 <div
                     v-else
-                    class="px-4 py-8 text-center text-sm text-miq-muted"
+                    class="px-3 py-5 text-center text-sm text-miq-muted"
                 >
                     Вероятности пока считаются
                 </div>

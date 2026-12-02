@@ -550,31 +550,31 @@
         background: #dc2626;
     }
 
-    /* Прогноз исхода 1X2 */
+    /* Прогноз исхода 1X2 — плотный Flashscore-like */
     .miq-forecast-body {
-        @apply space-y-3.5 px-3.5 py-3.5;
+        @apply space-y-2 px-2.5 py-2 sm:px-3 sm:py-2.5;
     }
 
     .miq-forecast-score {
-        @apply flex items-end justify-between gap-3 rounded-md px-3 py-2.5;
+        @apply flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5;
         background: color-mix(in srgb, var(--miq-pitch) 8%, white);
         border: 1px solid color-mix(in srgb, var(--miq-line) 80%, transparent);
     }
 
     .miq-forecast-score-label {
-        @apply text-[11px] font-semibold uppercase tracking-wide text-miq-muted;
+        @apply text-[10px] font-semibold uppercase tracking-wide text-miq-muted;
     }
 
     .miq-forecast-score-value {
-        @apply num-display text-3xl leading-none text-miq-ink sm:text-4xl;
+        @apply num-display text-xl leading-none text-miq-ink sm:text-2xl;
     }
 
     .miq-forecast-1x2 {
-        @apply grid grid-cols-3 gap-1.5 sm:gap-2;
+        @apply grid grid-cols-3 gap-1 sm:gap-1.5;
     }
 
     .miq-forecast-cell {
-        @apply rounded-md px-2 py-2.5 text-center sm:px-2.5;
+        @apply rounded-md px-1.5 py-1.5 text-left sm:px-2;
         border: 1px solid color-mix(in srgb, var(--miq-line) 80%, transparent);
         background: color-mix(in srgb, var(--miq-mist-deep) 55%, white);
     }
@@ -592,27 +592,31 @@
         background: color-mix(in srgb, var(--miq-team-away) 16%, white);
     }
 
+    .miq-forecast-cell-top {
+        @apply flex items-baseline justify-between gap-1;
+    }
+
     .miq-forecast-cell-label {
         @apply text-[10px] font-bold uppercase tracking-wider text-miq-muted;
     }
 
     .miq-forecast-cell-team {
-        @apply mt-0.5 text-[11px] font-medium text-miq-ink-soft;
+        @apply mt-0.5 truncate text-[10px] font-medium text-miq-ink-soft sm:text-[11px];
     }
 
     .miq-forecast-cell-pct {
-        @apply num-display mt-1 text-2xl leading-none text-miq-ink sm:text-[1.75rem];
+        @apply num-display text-lg leading-none text-miq-ink sm:text-xl;
     }
 
     .miq-forecast-cell-pct span {
-        @apply ml-0.5 text-sm font-semibold text-miq-muted;
+        @apply ml-px text-[10px] font-semibold text-miq-muted sm:text-[11px];
         font-family: Manrope, ui-sans-serif, system-ui, sans-serif;
         font-weight: 700;
         font-variant-numeric: lining-nums tabular-nums;
     }
 
     .miq-forecast-cs-title {
-        @apply mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-miq-muted;
+        @apply mb-1 text-[10px] font-semibold uppercase tracking-wide text-miq-muted;
     }
 
     .miq-forecast-cs-list {
@@ -620,7 +624,7 @@
     }
 
     .miq-forecast-cs-item {
-        @apply flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px];
+        @apply flex flex-col items-center gap-px rounded px-1 py-1 text-[10px] sm:text-[11px];
         background: color-mix(in srgb, var(--miq-mist-deep) 70%, white);
         border: 1px solid color-mix(in srgb, var(--miq-line) 75%, transparent);
     }
@@ -1273,7 +1277,7 @@
     }
 
     .miq-match-hero {
-        @apply px-3.5 py-4 sm:px-5 sm:py-5;
+        @apply px-2.5 py-2.5 sm:px-3.5 sm:py-3;
         background:
             radial-gradient(90% 80% at 0% 0%, rgba(184, 224, 74, 0.16), transparent 55%),
             radial-gradient(70% 70% at 100% 0%, rgba(31, 122, 76, 0.1), transparent 50%),
@@ -1281,7 +1285,7 @@
     }
 
     .miq-status-pill {
-        @apply ml-auto rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide;
+        @apply ml-auto rounded px-1.5 py-px text-[9px] font-bold uppercase tracking-wide sm:text-[10px];
         color: var(--miq-ink-soft);
         background: color-mix(in srgb, var(--miq-mist-deep) 70%, white);
     }
@@ -1296,7 +1300,7 @@
     }
 
     .miq-match-hero-teams {
-        @apply mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-5;
+        @apply mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:mt-2.5 sm:gap-3;
     }
 
     .miq-match-hero-side.is-away {
@@ -1307,15 +1311,67 @@
         @apply flex flex-col items-center justify-center text-center;
     }
 
+    .miq-match-hero-team {
+        @apply text-base font-semibold leading-tight sm:text-lg;
+    }
+
+    .miq-match-hero-form {
+        @apply mt-1;
+    }
+
+    .miq-match-hero-score {
+        @apply text-2xl leading-none sm:text-[1.75rem];
+    }
+
+    .miq-match-hero-vs {
+        @apply text-[11px] font-semibold uppercase tracking-wide text-miq-muted;
+    }
+
+    .miq-match-hero-done {
+        @apply mt-0.5 text-[10px] font-bold uppercase tracking-wider text-miq-muted;
+    }
+
+    .miq-match-hero-kickoff {
+        @apply mt-0.5 text-[11px] font-medium text-miq-ink-soft sm:text-xs;
+    }
+
+    .miq-match-hero-venue {
+        @apply mt-2 border-t border-miq-line/50 pt-1.5;
+    }
+
+    .miq-match-page .miq-panel-head {
+        @apply px-2.5 py-1.5 sm:px-3;
+    }
+
     /* Категории рынков */
+    .miq-events-toolbar {
+        @apply px-2 pt-1.5 sm:px-2.5 sm:pt-2;
+    }
+
+    .miq-events-sort-tab {
+        @apply px-2 py-1 text-xs;
+    }
+
+    .miq-events-hint {
+        @apply mt-1 text-[10px] leading-snug text-miq-muted;
+    }
+
+    .miq-events-hint.is-warn {
+        @apply font-semibold text-miq-warn;
+    }
+
+    .miq-events-list {
+        @apply mt-1.5 space-y-1.5 px-2 pb-2 sm:px-2.5 sm:pb-2.5;
+    }
+
     .miq-market-cats {
-        @apply mt-2 flex max-w-full gap-1 overflow-x-auto pb-0.5;
+        @apply mt-1.5 flex max-w-full gap-1 overflow-x-auto pb-0.5;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: thin;
     }
 
     .miq-market-cat {
-        @apply inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition;
+        @apply inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold transition;
         color: var(--miq-muted);
         background: color-mix(in srgb, white 70%, var(--miq-mist));
         border: 1px solid color-mix(in srgb, var(--miq-line) 80%, transparent);
@@ -1329,7 +1385,7 @@
     }
 
     .miq-market-cat-count {
-        @apply text-[10px] font-bold;
+        @apply text-[9px] font-bold;
         color: var(--miq-muted);
         opacity: 0.85;
     }
@@ -1339,18 +1395,18 @@
     }
 
     .miq-market-group-title {
-        @apply mb-1.5 flex items-center gap-1.5 px-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-miq-muted;
+        @apply mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-miq-muted;
     }
 
     .miq-market-group-count {
-        @apply rounded px-1 py-0.5 text-[10px] font-semibold normal-case tracking-normal;
+        @apply rounded px-1 py-px text-[9px] font-semibold normal-case tracking-normal;
         background: color-mix(in srgb, var(--miq-mist-deep) 70%, white);
         color: var(--miq-ink-soft);
     }
 
-    /* BK-style markets: компактная группа исходов */
+    /* BK-style markets: плотная группа исходов */
     .miq-market-card {
-        @apply rounded-md border px-1.5 py-1.5 sm:px-2 sm:py-1.5;
+        @apply rounded border px-1 py-1 sm:px-1.5;
         border-color: color-mix(in srgb, var(--miq-line) 85%, transparent);
         background: color-mix(in srgb, white 82%, var(--miq-chalk));
     }
@@ -1361,11 +1417,11 @@
     }
 
     .miq-market-head {
-        @apply mb-1 flex items-baseline justify-between gap-1.5;
+        @apply mb-0.5 flex items-baseline justify-between gap-1;
     }
 
     .miq-market-name {
-        @apply text-[10px] font-bold uppercase tracking-[0.1em] text-miq-muted;
+        @apply text-[9px] font-bold uppercase tracking-[0.1em] text-miq-muted sm:text-[10px];
     }
 
     .miq-market-pop {
@@ -1373,7 +1429,7 @@
     }
 
     .miq-outcome-grid {
-        @apply grid gap-1;
+        @apply grid gap-0.5 sm:gap-1;
     }
 
     .miq-outcome-grid.is-binary {
@@ -1385,7 +1441,7 @@
     }
 
     .miq-outcome-cell {
-        @apply flex flex-col items-center rounded border px-1 py-1.5 text-center sm:px-1.5;
+        @apply flex flex-col rounded border px-1 py-1 text-left sm:px-1.5 sm:py-1;
         border-color: color-mix(in srgb, var(--miq-line) 80%, transparent);
         background: color-mix(in srgb, white 90%, var(--miq-mist));
     }
@@ -1395,20 +1451,32 @@
         background: color-mix(in srgb, var(--miq-pitch) 10%, white);
     }
 
+    .miq-outcome-top {
+        @apply flex items-baseline justify-between gap-1;
+    }
+
     .miq-outcome-label {
         @apply text-[10px] font-bold uppercase tracking-wide text-miq-ink-soft;
     }
 
     .miq-outcome-prob {
-        @apply num-display mt-0.5 text-base leading-none text-miq-pitch-deep sm:text-lg;
+        @apply num-display text-sm leading-none text-miq-pitch-deep sm:text-base;
     }
 
     .miq-outcome-unit {
-        @apply ml-px text-[10px] font-semibold text-miq-muted;
+        @apply ml-px text-[9px] font-semibold text-miq-muted;
+    }
+
+    .miq-outcome-foot {
+        @apply mt-0.5 flex items-center justify-between gap-1;
+    }
+
+    .miq-outcome-side {
+        @apply min-w-0 flex-1;
     }
 
     .miq-outcome-meta {
-        @apply mt-0.5 text-[9px] leading-tight text-miq-muted;
+        @apply text-[9px] leading-tight text-miq-muted;
     }
 
     .miq-outcome-hit.is-yes {
@@ -1416,12 +1484,14 @@
     }
 
     .miq-outcome-pick {
-        @apply mt-1 w-full;
+        @apply shrink-0;
+        width: auto;
+        min-width: 4.25rem;
     }
 
     .miq-pick-btn {
-        @apply shrink-0 rounded border px-1.5 py-1 text-[11px] font-bold leading-none transition;
-        min-height: 1.75rem;
+        @apply shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold leading-none transition sm:text-[11px];
+        min-height: 1.35rem;
         border-color: var(--miq-pitch);
         color: var(--miq-pitch-deep);
         background: color-mix(in srgb, var(--miq-pitch) 8%, white);
@@ -4683,7 +4753,7 @@
 
     /* Событие в карточке рынка: награда и состояния «в корзине» / «ваш выбор» */
     .miq-outcome-bar {
-        @apply mt-1.5 h-1 w-full overflow-hidden rounded-full;
+        @apply mt-0.5 h-0.5 w-full overflow-hidden rounded-full;
         background: color-mix(in srgb, var(--miq-line) 55%, white);
     }
 
@@ -4694,7 +4764,7 @@
     }
 
     .miq-outcome-reward {
-        @apply mt-1 text-[10px] font-bold tabular-nums;
+        @apply text-[10px] font-bold tabular-nums leading-tight;
         color: var(--miq-pitch);
     }
 
