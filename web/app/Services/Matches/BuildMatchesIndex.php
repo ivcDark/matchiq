@@ -137,8 +137,9 @@ class BuildMatchesIndex
     }
 
     /**
-     * «Скорострелы»: кто чаще всего забивает на минуту на поле за последние 12 месяцев среди всех активных лиг
-     * (голы и минуты из `match_player_stats`, порог — HOT_SCORERS_MIN_MINUTES). Показатель — Гол/90 (голы · 90 / минуты).
+     * «Скорострелы»: кто быстрее забивает за последние 12 месяцев среди всех активных лиг
+     * (голы и минуты из `match_player_stats`, порог — HOT_SCORERS_MIN_MINUTES).
+     * Ранжирование — по goals/minutes; в UI колонка «Мин/Г» = minutes_per_goal.
      *
      * @param  list<int>  $competitionIds
      * @return list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>

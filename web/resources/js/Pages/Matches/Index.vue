@@ -42,13 +42,13 @@ const periods = [
     { id: 'tomorrow', label: 'Завтра' },
 ];
 
-/** Голов на минуту (не Гол/90) для таблицы «Скорострелы». */
-function goalsPerMinute(goals, minutes) {
-    if (!minutes) return '—';
-    return new Intl.NumberFormat('ru-RU', {
-        minimumFractionDigits: 3,
-        maximumFractionDigits: 3,
-    }).format(goals / minutes);
+/** Минут на гол для таблицы «Скорострелы» (не Гол/90 и не голов/минуту). */
+function minutesPerGoal(goals, minutes) {
+    if (!goals) return '—';
+    if (typeof minutes === 'number' && minutes > 0) {
+        return String(Math.round(minutes / goals));
+    }
+    return '—';
 }
 
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
@@ -69,6 +69,7 @@ const COUNTRY_FLAG_CODES = {
     Германия: 'de',
     Франция: 'fr',
     Европа: 'eu',
+    World: 'eu',
     Нидерланды: 'nl',
 };
 
@@ -76,7 +77,9 @@ const COUNTRY_FLAG_CODES = {
 function countryFlagCode(country) {
     if (COUNTRY_FLAG_CODES[country]) return COUNTRY_FLAG_CODES[country];
     const iso = props.leagues.find((l) => l.country === country)?.country_code;
-    return iso ? iso.toLowerCase() : null;
+    const code = iso ? iso.toLowerCase() : null;
+    if (!code || ['ww', 'eur', 'world', 'int', 'xx'].includes(code)) return null;
+    return code;
 }
 
 function countryFlagUrl(country) {
@@ -1551,7 +1554,7 @@ onMounted(() => {
                                         <th class="px-1 py-2 font-semibold">Игрок</th>
                                         <th class="px-2 py-2 text-right font-semibold" title="Голы">Г</th>
                                         <th class="px-2 py-2 text-right font-semibold" title="Минуты">Мин</th>
-                                        <th class="px-3 py-2 text-right font-semibold" title="Голов на минуту">Г/мин</th>
+                                        <th class="px-3 py-2 text-right font-semibold" title="Минут на гол">Мин/Г</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1589,7 +1592,7 @@ onMounted(() => {
                                             {{ row.minutes }}
                                         </td>
                                         <td class="px-3 py-2 text-right font-semibold tabular-nums text-miq-pitch-deep">
-                                            {{ goalsPerMinute(row.goals, row.minutes) }}
+                                            {{ row.minutes_per_goal ?? minutesPerGoal(row.goals, row.minutes) }}
                                         </td>
                                     </tr>
                                 </tbody>

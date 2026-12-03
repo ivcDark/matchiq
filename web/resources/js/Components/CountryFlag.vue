@@ -4,6 +4,7 @@ import { computed } from 'vue';
 /**
  * Коды flagcdn.com: Англия → gb-eng (не UK), Европа → eu.
  * Без emoji — они ломаются на части ОС.
+ * WW/EUR с бэка — невалидны для flagcdn (дают soccer-ball placeholder).
  */
 const SPECIAL = {
     Россия: 'ru',
@@ -13,8 +14,11 @@ const SPECIAL = {
     Германия: 'de',
     Франция: 'fr',
     Европа: 'eu',
+    World: 'eu',
     Нидерланды: 'nl',
 };
+
+const INVALID_FLAG_CODES = new Set(['ww', 'eur', 'world', 'int', 'xx']);
 
 /** ЛЧ / ЛЕ / ЛК — логотип турнира вместо флага «Европа». */
 const EURO_LOGOS = {
@@ -31,7 +35,7 @@ const EURO_LOGOS = {
 
 const props = defineProps({
     country: { type: String, default: '' },
-    /** ISO / flagcdn-код с бэка (приоритетнее имени страны) */
+    /** ISO / flagcdn-код с бэка (приоритетнее имени страны, кроме WW/EUR) */
     code: { type: String, default: null },
     /** slug лиги (`champions-league`) или short (`ЛЧ`) — для еврокубковых логотипов */
     league: { type: String, default: '' },
@@ -44,7 +48,8 @@ const euroLogo = computed(() => {
 
 const flagCode = computed(() => {
     if (euroLogo.value) return null;
-    if (props.code) return String(props.code).toLowerCase();
+    const raw = props.code ? String(props.code).toLowerCase() : '';
+    if (raw && !INVALID_FLAG_CODES.has(raw)) return raw;
     return SPECIAL[props.country] || null;
 });
 
@@ -71,6 +76,7 @@ const srcset = computed(() => {
         height="14"
         loading="lazy"
         decoding="async"
+        referrerpolicy="no-referrer"
         aria-hidden="true"
     />
 </template>
