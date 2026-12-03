@@ -8,6 +8,7 @@ import MatchPickCart from '@/Components/MatchPickCart.vue';
 import MatchSquads from '@/Components/MatchSquads.vue';
 import MatchStatIcon from '@/Components/MatchStatIcon.vue';
 import MatchStatRows from '@/Components/MatchStatRows.vue';
+import PanelHelp from '@/Components/PanelHelp.vue';
 import PlayerAvatar from '@/Components/PlayerAvatar.vue';
 import { DEFAULT_APP_TIMEZONE, formatInZone } from '@/lib/appTime';
 import { pickStatusText } from '@/lib/rating';
@@ -1001,7 +1002,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Краткий прогноз модели</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">не гарантия</p>
+                    <PanelHelp
+                        text="Краткий текст модели о ходе матча. Не гарантия результата — ориентир для разбора, а не ставка."
+                    />
                 </div>
                 <p
                     v-if="preview"
@@ -1033,7 +1036,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">События</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">ИИ · люди · очки</p>
+                    <PanelHelp
+                        text="Процент у исхода — вероятность. ИИ рассчитал вероятность по нашим алгоритмам. «Люди» — сколько выбрали исход; «очки» — баллы в рейтинг при успехе."
+                    />
                 </div>
 
                 <div class="miq-events-toolbar">
@@ -1225,7 +1230,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Тренды и серии</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">последние 5</p>
+                    <PanelHelp
+                        text="Как часто тренд срабатывал у команды в последних 5 матчах: забьёт, сухие, обе забьют, тоталы."
+                    />
                 </div>
                 <div
                     v-if="trends?.home?.length || trends?.away?.length"
@@ -1271,7 +1278,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Голы и таймы</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">средние · last 10</p>
+                    <PanelHelp
+                        text="Средние голы за последние 10 матчей, ожидаемый тотал, как часто исход тайма совпадает с исходом матча, и голы по половинам."
+                    />
                 </div>
 
                 <template v-if="goalProfile?.averages">
@@ -1375,9 +1384,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Последние 5 матчей</h2>
-                    <p class="truncate text-[10px] font-medium text-miq-muted">
-                        цвета команд · шкала от нормы
-                    </p>
+                    <PanelHelp
+                        text="Средние показатели команд за 5 матчей. Цвета — хозяева и гости; шкала заполняется от типичной нормы метрики."
+                    />
                 </div>
 
                 <p v-if="!activeComparison.length" class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
@@ -1557,7 +1566,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Дома / в гостях</h2>
-                    <p class="text-[11px] text-miq-muted">средние</p>
+                    <PanelHelp
+                        text="Средние показатели хозяев дома и гостей в гостях. Выборку меняют вкладки «В турнире / 5 / 10 матчей»."
+                    />
                 </div>
 
                 <template v-if="activeHomeAway">
@@ -1645,6 +1656,9 @@ function loginHref() {
                             <span v-if="refereeStats.season"> · сезон {{ refereeStats.season }}</span>
                         </p>
                     </div>
+                    <PanelHelp
+                        text="Карточки судьи за сезон: матчи, жёлтые и красные, средние за игру. Вкладки сужают выборку по турниру."
+                    />
                 </div>
 
                 <template v-if="refereeStats && refereeTiles.length">
@@ -1706,7 +1720,9 @@ function loginHref() {
             <section v-if="standings.length" class="miq-panel" aria-label="Мини-таблица">
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Таблица</h2>
-                    <p class="truncate text-xs text-miq-muted">{{ match.league_short }}</p>
+                    <PanelHelp
+                        :text="`Положение в турнире${match.league_short ? ' · ' + match.league_short : ''}. ЗП — забитые, ПР — пропущенные; форма — последние 5 (слева старше).`"
+                    />
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[26rem] text-left text-sm">
@@ -1790,7 +1806,9 @@ function loginHref() {
             <section class="miq-panel" aria-label="Бомбардиры команд">
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Бомбардиры</h2>
-                    <p class="text-xs text-miq-muted">топ-5 · по Г+ПАС</p>
+                    <PanelHelp
+                        text="Топ-5 игроков каждого клуба по сумме голов и передач. Пен входит в Гол; Г+ПАС = Гол + ПАС."
+                    />
                 </div>
                 <div class="miq-scorers-grid">
                     <div
@@ -1868,7 +1886,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Лучшие игроки</h2>
-                    <p class="text-xs text-miq-muted">средняя оценка · сезон</p>
+                    <PanelHelp
+                        text="Игрок с лучшей средней оценкой в сезоне у каждой команды плюс матчи, голы, передачи и жёлтые."
+                    />
                 </div>
                 <div class="miq-best-grid">
                     <article
@@ -1954,7 +1974,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Потери</h2>
-                    <p class="text-xs text-miq-muted">травмы / дисквалификации</p>
+                    <PanelHelp
+                        text="Кто может не сыграть: травмы, дисквалификации и сомнительные случаи по данным источника."
+                    />
                 </div>
                 <div class="grid gap-3 px-3.5 py-3.5 sm:grid-cols-2">
                     <div
@@ -1997,7 +2019,9 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Голы по минутам</h2>
-                    <p class="text-xs text-miq-muted">интервалы 15′</p>
+                    <PanelHelp
+                        text="В каких 15-минутных отрезках команды чаще забивают и пропускают. Высота столбцов сопоставима между секциями."
+                    />
                 </div>
                 <p
                     v-if="!goalMinutesScored.length && !goalMinutesConceded.length"
@@ -2140,6 +2164,9 @@ function loginHref() {
                 >
                     <div class="miq-panel-head">
                         <h2 class="miq-panel-title">Форма</h2>
+                        <PanelHelp
+                            text="Последние 5 матчей в разных выборках: очные встречи, хозяева, гости, дома и в гостях."
+                        />
                     </div>
                     <p class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
                 </div>
@@ -2150,6 +2177,11 @@ function loginHref() {
                 >
                     <div class="miq-panel-head miq-form-card-head">
                         <h2 class="miq-panel-title">{{ view.block.title }}</h2>
+                        <div class="flex min-w-0 items-center gap-2">
+                        <PanelHelp
+                            v-if="view.block.id === formBlockViews[0]?.block?.id"
+                            text="Последние 5 матчей этой выборки. Чипы сужают по турниру; внизу — сводка побед, ничьих и поражений."
+                        />
                         <div
                             v-if="view.chips.length > 1"
                             class="miq-form-comp-chips"
@@ -2168,6 +2200,7 @@ function loginHref() {
                             >
                                 {{ chip.label }}
                             </button>
+                        </div>
                         </div>
                     </div>
 
@@ -2287,7 +2320,7 @@ function loginHref() {
             <section class="miq-panel" aria-label="Комментарии">
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Комментарии</h2>
-                    <p class="text-xs text-miq-muted">скоро</p>
+                    <PanelHelp text="Обсуждение матча. Писать могут вошедшие пользователи." />
                 </div>
                 <ul class="divide-y divide-miq-line/50">
                     <li v-if="!comments.length" class="px-3.5 py-3 text-sm text-miq-muted">
