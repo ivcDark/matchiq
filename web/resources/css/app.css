@@ -1464,18 +1464,11 @@
         outline-offset: 1px;
     }
 
-    /* Selected как активный market-cat / таб: заливка + нижний lime, без толстого outline */
+    /* Выбор: лёгкая подсветка плашки, без tab-like underline */
     .miq-event-strip.is-in-cart,
     .miq-event-strip.is-picked {
-        color: var(--miq-ink);
-        border-color: color-mix(in srgb, var(--miq-pitch) 45%, var(--miq-line));
-        background: color-mix(in srgb, var(--miq-pitch) 12%, white);
-        box-shadow: inset 0 -2px 0 var(--miq-lime);
-    }
-
-    .miq-event-strip.is-in-cart .miq-event-strip-name,
-    .miq-event-strip.is-picked .miq-event-strip-name {
-        color: var(--miq-pitch-deep);
+        border-color: color-mix(in srgb, var(--miq-pitch) 40%, var(--miq-line));
+        background: color-mix(in srgb, var(--miq-pitch) 8%, white);
     }
 
     .miq-event-strip.is-locked:not(.is-picked):not(.is-in-cart) {
@@ -1499,40 +1492,54 @@
     }
 
     .miq-event-strip-signals {
-        @apply ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5;
+        @apply ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1;
     }
 
+    /* Метрики — компактные pill-чипы (язык активного таба / очков) */
     .miq-event-strip-ai,
-    .miq-event-strip-people {
-        @apply inline-flex items-center gap-0.5 leading-none;
+    .miq-event-strip-people,
+    .miq-event-strip-points {
+        @apply inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 leading-none;
+        border: 1px solid color-mix(in srgb, var(--miq-pitch) 28%, var(--miq-line));
+        background: color-mix(in srgb, var(--miq-pitch) 10%, white);
+        color: var(--miq-pitch-deep);
     }
 
     .miq-event-strip-ico {
-        @apply h-3 w-3 shrink-0;
-        color: var(--miq-muted);
-        opacity: 0.9;
+        @apply h-2.5 w-2.5 shrink-0;
+        color: var(--miq-pitch);
+        opacity: 0.85;
     }
 
-    .miq-event-strip-ai b {
-        @apply text-[11px] font-bold text-miq-ink-soft sm:text-[12px];
-    }
-
+    .miq-event-strip-ai b,
     .miq-event-strip-people b {
-        @apply text-[10px] font-semibold text-miq-muted sm:text-[11px];
+        @apply text-[10px] font-bold sm:text-[11px];
+    }
+
+    .miq-event-strip-people {
+        border-color: color-mix(in srgb, var(--miq-line) 85%, transparent);
+        background: color-mix(in srgb, white 70%, var(--miq-mist));
+        color: var(--miq-ink-soft);
+    }
+
+    .miq-event-strip-people .miq-event-strip-ico {
+        color: var(--miq-muted);
     }
 
     .miq-event-strip-people.is-empty {
-        opacity: 0.72;
+        opacity: 0.75;
     }
 
     .miq-event-strip-people.is-empty b {
-        @apply font-medium;
+        @apply font-semibold;
     }
 
     .miq-event-strip-points {
-        @apply shrink-0 rounded px-1 py-px text-[10px] font-extrabold leading-none sm:text-[11px];
-        color: var(--miq-pitch-deep);
+        @apply text-[10px] font-extrabold sm:text-[11px];
+        border-color: color-mix(in srgb, var(--miq-pitch) 35%, var(--miq-lime));
         background: color-mix(in srgb, var(--miq-lime) 46%, white);
+        color: var(--miq-pitch-deep);
+        box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--miq-lime) 70%, transparent);
     }
 
     .miq-outcome-hit {
