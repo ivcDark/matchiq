@@ -1186,9 +1186,6 @@ onMounted(() => {
                         <div class="miq-panel">
                             <div class="miq-panel-head">
                                 <h2 class="miq-panel-title">Матчи</h2>
-                                <p class="truncate text-xs font-medium text-miq-ink-soft">
-                                    {{ leagueHint }}
-                                </p>
                             </div>
 
                             <div
@@ -1524,7 +1521,6 @@ onMounted(() => {
                     >
                         <div class="miq-panel-head">
                             <h2 class="miq-panel-title">Скорострелы</h2>
-                            <p class="text-xs text-miq-muted">топ мира · Гол/90 · год</p>
                         </div>
                         <ul class="divide-y divide-miq-line/50">
                             <li
