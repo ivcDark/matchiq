@@ -4,7 +4,6 @@ namespace App\Services\Matches;
 
 use App\Domains\Matches\LeagueTable;
 use App\Domains\Matches\TeamForm;
-use App\Http\Responses\Matches\ForecastPayload;
 use App\Http\Responses\Matches\FormBlocksPayload;
 use App\Http\Responses\Matches\MatchCenterPayload;
 use App\Http\Responses\Matches\MatchHeaderPayload;
@@ -45,7 +44,6 @@ class BuildMatchShow
             match: MatchHeaderPayload::make($match, $form, $matchCenter !== null),
             preview: $preview?->preview_text,
             insights: $facts,
-            forecast: ForecastPayload::make($match->currentPrediction),
             standings: $this->standings($match),
             formBlocks: FormBlocksPayload::make($match, $form),
             matchCenter: $matchCenter,

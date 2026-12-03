@@ -40,18 +40,6 @@ const props = defineProps({
     },
     /** 5 карточек формы: { id, title, matches: [{ date, home, away, score_home, score_away, result }] } */
     formBlocks: { type: Array, default: () => [] },
-    /** Крупный 1X2 + correct score */
-    forecast: {
-        type: Object,
-        default: () => ({
-            home_pct: 0,
-            draw_pct: 0,
-            away_pct: 0,
-            score_home: 0,
-            score_away: 0,
-            correct_scores: [],
-        }),
-    },
     /** Bullet-факты под AI-превью */
     insights: { type: Array, default: () => [] },
     /** Серии/тренды home|away */
@@ -193,21 +181,6 @@ const backHref = computed(() => {
     }
     return route('matches.index');
 });
-
-const centerTabs = computed(() => [
-    { id: 'summary', label: 'Сводка' },
-    ...(props.matchCenter?.stats ? [{ id: 'stats', label: 'Статистика' }] : []),
-    { id: 'analytics', label: 'Прогноз' },
-]);
-const centerTab = ref('summary');
-const scheduledTab = ref('forecast');
-const isScheduled = computed(() => props.match?.status === 'scheduled');
-const showPrediction = computed(() => (
-    props.matchCenter ? centerTab.value === 'analytics' : !isScheduled.value || scheduledTab.value === 'forecast'
-));
-const showPrematchStats = computed(() => (
-    !props.matchCenter && (!isScheduled.value || scheduledTab.value === 'stats')
-));
 
 const pickClosed = computed(() => !props.pickOpen);
 const matchStarted = computed(() => {
@@ -674,17 +647,6 @@ function formResultTitle(result) {
     return result || '';
 }
 
-function forecastMaxKey() {
-    const f = props.forecast || {};
-    const triples = [
-        ['home', Number(f.home_pct) || 0],
-        ['draw', Number(f.draw_pct) || 0],
-        ['away', Number(f.away_pct) || 0],
-    ];
-    triples.sort((a, b) => b[1] - a[1]);
-    return triples[0]?.[0] || 'home';
-}
-
 function weatherLine() {
     const w = props.match?.weather;
     if (!w) return null;
@@ -989,167 +951,11 @@ function loginHref() {
                 Хроника и статистика матча ещё загружаются.
             </p>
 
-            <div
-                v-if="isScheduled"
-                class="miq-panel animate-miq-fade-up"
-                style="animation-delay: 50ms"
-            >
-                <div class="miq-mc-tabs" role="tablist" aria-label="Разделы предстоящего матча">
-                    <button
-                        v-for="tab in [
-                            { id: 'forecast', label: 'Прогноз' },
-                            { id: 'stats', label: 'Статистика' },
-                        ]"
-                        :key="tab.id"
-                        type="button"
-                        role="tab"
-                        class="miq-mc-tab"
-                        :class="{ 'is-active': scheduledTab === tab.id }"
-                        :aria-selected="scheduledTab === tab.id"
-                        @click="scheduledTab = tab.id"
-                    >
-                        {{ tab.label }}
-                    </button>
-                </div>
-            </div>
-
-            <!-- Live / finished: подменю + сводка / статистика -->
-            <template v-if="matchCenter">
-                <div class="miq-panel animate-miq-fade-up" style="animation-delay: 50ms">
-                    <div class="miq-mc-tabs" role="tablist" aria-label="Разделы матча">
-                        <button
-                            v-for="tab in centerTabs"
-                            :key="tab.id"
-                            type="button"
-                            role="tab"
-                            class="miq-mc-tab"
-                            :class="{ 'is-active': centerTab === tab.id }"
-                            :aria-selected="centerTab === tab.id"
-                            @click="centerTab = tab.id"
-                        >
-                            {{ tab.label }}
-                        </button>
-                    </div>
-                </div>
-
-                <template v-if="centerTab === 'summary'">
-                    <MatchChronicle :events="matchCenter.events" :live="match.status === 'live'" />
-                    <MatchBestPlayers
-                        v-if="match.status === 'finished' && matchCenter.best_players"
-                        :players="matchCenter.best_players"
-                        :home="match.home"
-                        :away="match.away"
-                    />
-                    <MatchSquads
-                        v-if="matchCenter.lineups"
-                        :lineups="matchCenter.lineups"
-                        :home="match.home"
-                        :away="match.away"
-                    />
-                    <MatchLineups
-                        v-if="matchCenter.lineups"
-                        :lineups="matchCenter.lineups"
-                        :home="match.home"
-                        :away="match.away"
-                    />
-                </template>
-
-                <MatchStatRows
-                    v-else-if="centerTab === 'stats' && matchCenter.stats"
-                    :stats="matchCenter.stats"
-                    :home="match.home"
-                    :away="match.away"
-                />
-            </template>
-
-            <template v-if="showPrediction">
-            <!-- 2. Forecast 1X2 + correct score -->
-            <section
-                v-if="forecast"
-                class="miq-panel animate-miq-fade-up"
-                style="animation-delay: 60ms"
-                aria-label="Прогноз исхода"
-            >
-                <div class="miq-panel-head">
-                    <h2 class="miq-panel-title">Прогноз исхода</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">П1 · Н · П2 · модель</p>
-                </div>
-
-                <div class="miq-forecast-body">
-                    <div
-                        v-if="forecast.score_home != null && forecast.score_away != null"
-                        class="miq-forecast-score"
-                        aria-label="Возможный счёт"
-                    >
-                        <p class="miq-forecast-score-label">Счёт модели</p>
-                        <p class="miq-forecast-score-value tabular-nums">
-                            {{ forecast.score_home }}∶{{ forecast.score_away }}
-                        </p>
-                    </div>
-
-                    <div class="miq-forecast-1x2" role="group" aria-label="Вероятности П1 · Н · П2">
-                        <div
-                            class="miq-forecast-cell is-team-home"
-                            :class="{ 'is-lead': forecastMaxKey() === 'home' }"
-                        >
-                            <div class="miq-forecast-cell-top">
-                                <p class="miq-forecast-cell-label">П1</p>
-                                <p class="miq-forecast-cell-pct tabular-nums">
-                                    {{ forecast.home_pct }}<span>%</span>
-                                </p>
-                            </div>
-                            <p class="miq-forecast-cell-team truncate">{{ match.home }}</p>
-                        </div>
-                        <div
-                            class="miq-forecast-cell is-draw"
-                            :class="{ 'is-lead': forecastMaxKey() === 'draw' }"
-                        >
-                            <div class="miq-forecast-cell-top">
-                                <p class="miq-forecast-cell-label">Н</p>
-                                <p class="miq-forecast-cell-pct tabular-nums">
-                                    {{ forecast.draw_pct }}<span>%</span>
-                                </p>
-                            </div>
-                            <p class="miq-forecast-cell-team">Ничья</p>
-                        </div>
-                        <div
-                            class="miq-forecast-cell is-team-away"
-                            :class="{ 'is-lead': forecastMaxKey() === 'away' }"
-                        >
-                            <div class="miq-forecast-cell-top">
-                                <p class="miq-forecast-cell-label">П2</p>
-                                <p class="miq-forecast-cell-pct tabular-nums">
-                                    {{ forecast.away_pct }}<span>%</span>
-                                </p>
-                            </div>
-                            <p class="miq-forecast-cell-team truncate">{{ match.away }}</p>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="forecast.correct_scores?.length"
-                        class="miq-forecast-cs"
-                    >
-                        <p class="miq-forecast-cs-title">Точный счёт · топ</p>
-                        <ul class="miq-forecast-cs-list">
-                            <li
-                                v-for="row in forecast.correct_scores"
-                                :key="row.score"
-                                class="miq-forecast-cs-item"
-                            >
-                                <span class="tabular-nums font-semibold text-miq-ink">{{ row.score }}</span>
-                                <span class="tabular-nums text-miq-muted">{{ row.pct }}%</span>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. AI preview + insights -->
+            <!-- AI preview + insights -->
             <section
                 v-if="preview || insights.length"
                 class="miq-panel animate-miq-fade-up"
-                style="animation-delay: 80ms"
+                style="animation-delay: 60ms"
                 aria-label="Краткий прогноз модели"
             >
                 <div class="miq-panel-head">
@@ -1358,9 +1164,38 @@ function loginHref() {
                 </div>
             </section>
 
+            <!-- Live / finished: статистика матча сразу под Событиями, без табов -->
+            <MatchStatRows
+                v-if="matchCenter?.stats"
+                :stats="matchCenter.stats"
+                :home="match.home"
+                :away="match.away"
+            />
+
+            <template v-if="matchCenter">
+                <MatchChronicle :events="matchCenter.events" :live="match.status === 'live'" />
+                <MatchBestPlayers
+                    v-if="match.status === 'finished' && matchCenter.best_players"
+                    :players="matchCenter.best_players"
+                    :home="match.home"
+                    :away="match.away"
+                />
+                <MatchSquads
+                    v-if="matchCenter.lineups"
+                    :lineups="matchCenter.lineups"
+                    :home="match.home"
+                    :away="match.away"
+                />
+                <MatchLineups
+                    v-if="matchCenter.lineups"
+                    :lineups="matchCenter.lineups"
+                    :home="match.home"
+                    :away="match.away"
+                />
             </template>
 
-            <template v-if="showPrematchStats">
+            <!-- Prematch analytics (scheduled / no match center) -->
+            <template v-if="!matchCenter">
 
             <!-- Trends / streaks -->
             <section

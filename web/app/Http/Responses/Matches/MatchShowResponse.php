@@ -11,7 +11,6 @@ final readonly class MatchShowResponse implements Responsable
      * @param  array<string, mixed>  $match
      * @param  list<array<string, mixed>>  $standings
      * @param  list<array<string, mixed>>  $formBlocks
-     * @param  array<string, mixed>|null  $forecast
      * @param  array<string, mixed>|null  $matchCenter
      * @param  list<string>  $insights
      * @param  list<array<string, mixed>>  $markets
@@ -21,7 +20,6 @@ final readonly class MatchShowResponse implements Responsable
         private array $match,
         private ?string $preview,
         private array $insights,
-        private ?array $forecast,
         private array $standings,
         private array $formBlocks,
         private ?array $matchCenter,
@@ -41,7 +39,6 @@ final readonly class MatchShowResponse implements Responsable
             'match' => $this->match,
             'preview' => $this->preview,
             'insights' => $this->insights,
-            'forecast' => $this->forecast,
             'markets' => $this->markets,
             'comparison' => ['match' => [], 'first_half' => [], 'second_half' => []],
             'homeAway' => ['tournament' => null, 'last5' => null, 'last10' => null],

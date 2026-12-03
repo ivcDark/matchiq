@@ -464,7 +464,7 @@ class MatchesPagesTest extends TestCase
                 ->where('match.form_home', ['В'])
                 ->where('match.form_away', ['П'])
                 ->where('returnLeague', 'premier-league')
-                ->where('forecast', null)
+                ->missing('forecast')
                 ->where('preview', null)
                 ->where('matchCenter', null)
                 ->where('markets', [])
@@ -483,19 +483,15 @@ class MatchesPagesTest extends TestCase
                 ->where('standings.0.pts', 3));
     }
 
-    public function test_show_exposes_venue_referee_weather_and_forecast_from_db(): void
+    public function test_show_exposes_venue_referee_weather_without_forecast_block(): void
     {
         $version = ModelVersion::create(['code' => 'poisson_v1', 'name' => 'Poisson', 'version' => '1']);
         $match = $this->makeMatch('zenit', 'spartak', '2026-11-28 16:00:00', attrs: [
             'temperature_c' => -3.5, 'wind_speed_ms' => 4.0, 'weather_condition' => 'снег',
         ]);
-        $prediction = MatchPrediction::create([
+        MatchPrediction::create([
             'match_id' => $match->id, 'model_version_id' => $version->id, 'is_current' => true,
             'p_home' => 0.5, 'p_draw' => 0.3, 'p_away' => 0.2, 'generated_at' => now(),
-        ]);
-        $prediction->scorelines()->createMany([
-            ['home_goals' => 1, 'away_goals' => 0, 'probability' => 0.12],
-            ['home_goals' => 2, 'away_goals' => 1, 'probability' => 0.09],
         ]);
 
         $this->get('/matches/'.$match->id)
@@ -503,13 +499,7 @@ class MatchesPagesTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('match.weather.condition', 'снег')
                 ->where('match.weather.temp_c', -3.5)
-                ->where('forecast.home_pct', 50)
-                ->where('forecast.draw_pct', 30)
-                ->where('forecast.away_pct', 20)
-                ->where('forecast.score_home', 1)
-                ->where('forecast.score_away', 0)
-                ->where('forecast.correct_scores.0.score', '1∶0')
-                ->where('forecast.correct_scores.0.pct', 12));
+                ->missing('forecast'));
 
         $this->get('/?date=2026-11-28')->assertInertia(fn ($page) => $page
             ->where('matches.0.prob_home', 50)
