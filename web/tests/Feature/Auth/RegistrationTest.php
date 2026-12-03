@@ -20,7 +20,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register(): void
     {
         $response = $this->post('/register', [
-            'name' => 'Test User',
+            'name' => 'gold_1',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -28,12 +28,13 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('matches.index', absolute: false));
+        $this->assertDatabaseHas('users', ['name' => 'gold_1', 'email' => 'test@example.com']);
     }
 
     public function test_registration_requires_matching_passwords(): void
     {
         $response = $this->from('/register')->post('/register', [
-            'name' => 'Nick',
+            'name' => 'nick_ok',
             'email' => 'nick@example.com',
             'password' => 'password',
             'password_confirmation' => 'different',
@@ -60,5 +61,79 @@ class RegistrationTest extends TestCase
         $response
             ->assertRedirect('/register')
             ->assertSessionHasErrors('name');
+    }
+
+    public function test_registration_rejects_too_short_nickname_one(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => '1',
+            'email' => 'one@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['name' => 'Ник должен содержать не меньше 5 символов.']);
+    }
+
+    public function test_registration_rejects_too_short_nickname_ab(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'ab',
+            'email' => 'ab@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['name' => 'Ник должен содержать не меньше 5 символов.']);
+    }
+
+    public function test_registration_rejects_cyrillic_nickname(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'Игрок1',
+            'email' => 'cyr@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['name' => 'Ник может содержать только латинские буквы, цифры и нижнее подчёркивание.']);
+    }
+
+    public function test_registration_rejects_nickname_with_spaces(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'gold 1',
+            'email' => 'space@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['name' => 'Ник может содержать только латинские буквы, цифры и нижнее подчёркивание.']);
+    }
+
+    public function test_registration_accepts_latin_digits_underscore(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Gold_99',
+            'email' => 'ok@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('matches.index', absolute: false));
+        $this->assertDatabaseHas('users', ['name' => 'Gold_99']);
     }
 }

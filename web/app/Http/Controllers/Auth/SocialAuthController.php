@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Support\Nickname;
 use App\Support\OAuthProviders;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -127,21 +128,26 @@ class SocialAuthController extends Controller
     }
 
     /**
-     * Логин = часть email до «@»; без email — vk_{id} / yandex_{id}. ФИО провайдера не используем.
+     * Логин = часть email до «@» (нормализованная); без email — vk_{id} / yandex_{id}.
+     * ФИО провайдера не используем. Короткие/«грязные» local-part доводим до правил Nickname.
      */
     private function loginBase(?string $email, string $driver, string $providerId): string
     {
-        if (is_string($email) && str_contains($email, '@')) {
-            $local = trim(Str::before(Str::lower($email), '@'));
+        $candidate = '';
 
-            if ($local !== '') {
-                return $local;
-            }
+        if (is_string($email) && str_contains($email, '@')) {
+            $candidate = trim(Str::before(Str::lower($email), '@'));
         }
 
-        $prefix = $driver === OAuthProviders::VK ? 'vk' : $driver;
+        if ($candidate === '' || Nickname::sanitize($candidate) === '') {
+            $prefix = $driver === OAuthProviders::VK ? 'vk' : Nickname::sanitize($driver);
+            if ($prefix === '') {
+                $prefix = 'user';
+            }
+            $candidate = $prefix.'_'.$providerId;
+        }
 
-        return $prefix.'_'.$providerId;
+        return Nickname::normalizeOAuthBase($candidate, $providerId);
     }
 
     private function fillBlankName(User $user, ?string $email, string $driver, string $providerId): void
@@ -155,13 +161,17 @@ class SocialAuthController extends Controller
 
     private function uniqueLogin(string $base): string
     {
-        $clean = Str::limit(trim($base), 40, '');
+        $clean = Nickname::sanitize($base);
+        if ($clean === '' || strlen($clean) < Nickname::MIN_LENGTH) {
+            $clean = Nickname::normalizeOAuthBase($base, 'user');
+        }
+        $clean = substr($clean, 0, Nickname::MAX_LENGTH);
         $candidate = $clean;
         $i = 1;
 
         while (User::query()->where('name', $candidate)->exists()) {
             $suffix = '_'.$i;
-            $candidate = Str::limit($clean, 40 - mb_strlen($suffix), '').$suffix;
+            $candidate = substr($clean, 0, Nickname::MAX_LENGTH - strlen($suffix)).$suffix;
             $i++;
         }
 

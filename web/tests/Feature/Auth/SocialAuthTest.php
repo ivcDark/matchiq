@@ -144,12 +144,12 @@ class SocialAuthTest extends TestCase
     public function test_login_collision_gets_numeric_suffix(): void
     {
         $this->configureVk();
-        User::factory()->create(['name' => 'ivan', 'email' => 'ivan@mail.ru']);
-        $this->mockSocialiteUser('vkid', '778', 'ivan@example.com', 'Иван');
+        User::factory()->create(['name' => 'gold1995vov', 'email' => 'ivan@mail.ru']);
+        $this->mockSocialiteUser('vkid', '778', 'gold1995vov@example.com', 'Иван');
 
         $this->get('/auth/vk/callback')->assertRedirect();
 
-        $this->assertDatabaseHas('users', ['email' => 'ivan@example.com', 'name' => 'ivan_1']);
+        $this->assertDatabaseHas('users', ['email' => 'gold1995vov@example.com', 'name' => 'gold1995vov_1']);
     }
 
     public function test_vk_without_email_uses_vk_id_login(): void
@@ -169,10 +169,31 @@ class SocialAuthTest extends TestCase
 
         $this->get('/auth/yandex/callback')->assertRedirect();
 
-        $this->assertDatabaseHas('users', ['name' => 'yandex_y-9']);
+        // Дефис из provider id убирается, чтобы ник соответствовал [a-zA-Z0-9_].
+        $this->assertDatabaseHas('users', ['name' => 'yandex_y9']);
     }
 
-    public function test_existing_user_with_blank_name_gets_local_part_on_link(): void
+    public function test_short_email_local_part_is_padded_with_provider_id(): void
+    {
+        $this->configureVk();
+        $this->mockSocialiteUser('vkid', '777', 'ab@example.com', 'Иван');
+
+        $this->get('/auth/vk/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'ab@example.com', 'name' => 'ab_777']);
+    }
+
+    public function test_invalid_chars_in_local_part_are_stripped(): void
+    {
+        $this->configureYandex();
+        $this->mockSocialiteUser('yandex', 'y42', 'gold.user+tag@yandex.ru', 'Пётр');
+
+        $this->get('/auth/yandex/callback')->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'gold.user+tag@yandex.ru', 'name' => 'goldusertag']);
+    }
+
+    public function test_existing_user_with_blank_name_gets_normalized_local_part_on_link(): void
     {
         $this->configureVk();
         $existing = User::factory()->create(['email' => 'ivan@example.com', 'name' => '']);
@@ -180,7 +201,8 @@ class SocialAuthTest extends TestCase
 
         $this->get('/auth/vk/callback')->assertRedirect();
 
-        $this->assertSame('ivan', $existing->fresh()->name);
+        // «ivan» короче 5 — добиваем provider id.
+        $this->assertSame('ivan_777', $existing->fresh()->name);
     }
 
     public function test_existing_user_name_is_not_overwritten(): void

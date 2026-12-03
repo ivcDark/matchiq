@@ -6,6 +6,8 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+const NICK_PATTERN = /^[a-zA-Z0-9_]{5,40}$/;
+
 const page = usePage();
 const banner = computed(() => page.props.flash?.status || null);
 
@@ -24,12 +26,29 @@ const clientMismatch = computed(() => {
     return '';
 });
 
+const nickHintError = computed(() => {
+    const nick = form.name.trim();
+    if (!nick) return '';
+    if (nick.length < 5) {
+        return 'Ник должен содержать не меньше 5 символов.';
+    }
+    if (!NICK_PATTERN.test(nick)) {
+        return 'Ник может содержать только латинские буквы, цифры и нижнее подчёркивание.';
+    }
+    return '';
+});
+
 const canSubmit = computed(
-    () => !form.processing && !clientMismatch.value && form.password.length > 0,
+    () =>
+        !form.processing &&
+        !clientMismatch.value &&
+        !nickHintError.value &&
+        form.name.trim().length >= 5 &&
+        form.password.length > 0,
 );
 
 const submit = () => {
-    if (clientMismatch.value) return;
+    if (clientMismatch.value || nickHintError.value) return;
     form.post(route('register'), {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
@@ -60,10 +79,20 @@ const submit = () => {
                     class="miq-input"
                     required
                     autofocus
+                    minlength="5"
                     maxlength="40"
+                    pattern="[a-zA-Z0-9_]{5,40}"
+                    title="Латиница, цифры и _ ; минимум 5 символов"
                     autocomplete="nickname"
+                    spellcheck="false"
                 >
-                <InputError class="mt-1.5" :message="form.errors.name" />
+                <p class="mt-1 text-[11px] leading-snug text-miq-muted">
+                    От 5 символов: латинские буквы, цифры и _ (например gold_1).
+                </p>
+                <InputError
+                    class="mt-1.5"
+                    :message="form.errors.name || nickHintError"
+                />
             </div>
 
             <div>
