@@ -25,6 +25,8 @@ type fakeSource struct {
 	game       map[string]sstats.GameFull
 	gotGameIDs *[]string
 	detailsErr map[string]error
+	injuries   map[string][]sstats.GameInjury
+	injuryErrs map[string]error
 
 	squads    map[string][]sstats.Player
 	squadErrs map[string]error
@@ -73,6 +75,16 @@ func (f fakeSource) Game(_ context.Context, id string) (sstats.GameFull, error) 
 		return sstats.GameFull{}, err
 	}
 	return f.game[id], f.err
+}
+
+func (f fakeSource) Injuries(_ context.Context, id string) ([]sstats.GameInjury, error) {
+	if err := f.injuryErrs[id]; err != nil {
+		return nil, err
+	}
+	if f.injuries == nil {
+		return nil, nil
+	}
+	return f.injuries[id], f.err
 }
 
 func (f fakeSource) Players(_ context.Context, teamID string) ([]sstats.Player, error) {

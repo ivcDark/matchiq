@@ -204,6 +204,11 @@ func (s *Session) Game(ctx context.Context, id string) (GameFull, error) {
 	return get[GameFull](ctx, s, "/Games/"+url.PathEscape(id), nil)
 }
 
+// Injuries — игроки вне заявки матча (/Games/injuries?gameId=); id — числовой id SStats.
+func (s *Session) Injuries(ctx context.Context, gameID string) ([]GameInjury, error) {
+	return get[[]GameInjury](ctx, s, "/Games/injuries", url.Values{"gameId": {gameID}})
+}
+
 const (
 	playersPageSize = 1000
 	playersMaxPages = 5

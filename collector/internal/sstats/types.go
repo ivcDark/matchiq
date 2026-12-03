@@ -222,6 +222,14 @@ type PlayerUnavailability struct {
 	TypeName string  `json:"typeName"`
 }
 
+// GameInjury — игрок, пропускающий матч (/Games/injuries?gameId=).
+type GameInjury struct {
+	GameID FlexString `json:"gameId"`
+	Player GamePerson `json:"player"`
+	TeamID FlexString `json:"teamId"`
+	Reason *string    `json:"reason"`
+}
+
 // LsSquadPlayer — запись /Ls/Players (каталог людей Ls по текущей команде профиля). Нужна только ради позиции (role),
 // которой нет в /Players/list. ID — flash-id человека.
 type LsSquadPlayer struct {

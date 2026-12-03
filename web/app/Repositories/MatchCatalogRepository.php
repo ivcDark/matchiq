@@ -4,16 +4,21 @@ namespace App\Repositories;
 
 use App\Enums\MatchEventType;
 use App\Enums\MatchStatus;
+use App\Enums\StatsPeriod;
 use App\Models\Competition;
 use App\Models\FootballMatch;
 use App\Models\MatchEvent;
 use App\Models\MatchPlayerStat;
 use App\Models\MatchPreview;
+use App\Models\MatchTeamStat;
 use App\Models\Player;
+use App\Models\PlayerAbsence;
 use App\Models\Season;
+use App\Models\SquadMembership;
 use App\Models\Team;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /** Чтение матчей для главной и страницы матча (витрина, без записи). */
 class MatchCatalogRepository
@@ -318,5 +323,151 @@ class MatchCatalogRepository
     public function teamsByIds(array $ids): Collection
     {
         return Team::whereIn('id', $ids)->get()->keyBy('id');
+    }
+
+    /**
+     * Командная статистика матчей: match_id → team_id → строка периода.
+     *
+     * @param  list<int>  $matchIds
+     * @return Collection<int, Collection<int, MatchTeamStat>>
+     */
+    public function teamStatsByMatch(array $matchIds, StatsPeriod $period): Collection
+    {
+        if ($matchIds === []) {
+            return new Collection;
+        }
+
+        return MatchTeamStat::query()
+            ->whereIn('match_id', $matchIds)
+            ->where('period', $period)
+            ->get()
+            ->groupBy('match_id')
+            ->map(fn (Collection $rows) => $rows->keyBy('team_id'));
+    }
+
+    /**
+     * Голевые события матчей: match_id → коллекция событий.
+     *
+     * @param  list<int>  $matchIds
+     * @return Collection<int, Collection<int, MatchEvent>>
+     */
+    public function goalEventsByMatch(array $matchIds): Collection
+    {
+        if ($matchIds === []) {
+            return new Collection;
+        }
+
+        return MatchEvent::query()
+            ->whereIn('match_id', $matchIds)
+            ->whereIn('type', [
+                MatchEventType::Goal,
+                MatchEventType::PenaltyGoal,
+                MatchEventType::OwnGoal,
+            ])
+            ->orderBy('minute')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('match_id');
+    }
+
+    /**
+     * Суммы match_player_stats по команде (голы/пасы/пенальти) для таблицы бомбардиров.
+     *
+     * @param  list<int>  $matchIds
+     * @return Collection<int, object{player_id: int, goals: int, assists: int, pens: int}>
+     */
+    public function teamScorerTotals(int $teamId, array $matchIds): Collection
+    {
+        if ($matchIds === []) {
+            return new Collection;
+        }
+
+        return MatchPlayerStat::query()
+            ->selectRaw('player_id, sum(goals) as goals, sum(assists) as assists, sum(penalties_scored) as pens')
+            ->where('team_id', $teamId)
+            ->whereIn('match_id', $matchIds)
+            ->groupBy('player_id')
+            ->get();
+    }
+
+    /**
+     * Игрок с лучшей средней оценкой в команде (минимум матчей с рейтингом).
+     *
+     * @param  list<int>  $matchIds
+     * @return object{player_id: int, matches: int, goals: int, assists: int, yellow: int, rating: float}|null
+     */
+    public function teamBestPlayer(int $teamId, array $matchIds, int $minMatches = 3): ?object
+    {
+        if ($matchIds === []) {
+            return null;
+        }
+
+        return MatchPlayerStat::query()
+            ->selectRaw('player_id, count(*) as matches, sum(goals) as goals, sum(assists) as assists')
+            ->selectRaw('sum(yellow_cards) as yellow, avg(rating) as rating')
+            ->where('team_id', $teamId)
+            ->whereIn('match_id', $matchIds)
+            ->whereNotNull('rating')
+            ->groupBy('player_id')
+            ->havingRaw('count(*) >= ?', [$minMatches])
+            ->orderByDesc(DB::raw('avg(rating)'))
+            ->orderByDesc(DB::raw('sum(goals)'))
+            ->orderBy('player_id')
+            ->first();
+    }
+
+    /**
+     * @param  list<int>  $playerIds
+     * @return Collection<int, Player>
+     */
+    public function playersByIds(array $playerIds): Collection
+    {
+        if ($playerIds === []) {
+            return new Collection;
+        }
+
+        return Player::query()->whereIn('id', $playerIds)->get()->keyBy('id');
+    }
+
+    /**
+     * Текущие номера в составе: player_id → shirt_number.
+     *
+     * @param  list<int>  $teamIds
+     * @return array<int, int|null>
+     */
+    public function openShirtNumbers(array $teamIds): array
+    {
+        if ($teamIds === []) {
+            return [];
+        }
+
+        return SquadMembership::query()
+            ->whereIn('team_id', $teamIds)
+            ->whereNull('left_on')
+            ->get(['player_id', 'shirt_number'])
+            ->mapWithKeys(fn (SquadMembership $m) => [$m->player_id => $m->shirt_number])
+            ->all();
+    }
+
+    /**
+     * Активные потери команд.
+     *
+     * @param  list<int>  $teamIds
+     * @return Collection<int, Collection<int, PlayerAbsence>>
+     */
+    public function activeAbsencesByTeam(array $teamIds): Collection
+    {
+        if ($teamIds === []) {
+            return new Collection;
+        }
+
+        return PlayerAbsence::query()
+            ->with('player')
+            ->whereIn('team_id', $teamIds)
+            ->active()
+            ->orderBy('type')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('team_id');
     }
 }

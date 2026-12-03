@@ -16,6 +16,7 @@ type Source interface {
 	Leagues(ctx context.Context) ([]sstats.League, error)
 	Games(ctx context.Context, q sstats.GamesQuery) ([]sstats.Game, error)
 	Game(ctx context.Context, id string) (sstats.GameFull, error)
+	Injuries(ctx context.Context, gameID string) ([]sstats.GameInjury, error)
 	Players(ctx context.Context, teamID string) ([]sstats.Player, error)
 
 	Seasons(ctx context.Context, leagueID string) ([]sstats.LsSeason, error)

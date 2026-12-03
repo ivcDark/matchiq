@@ -366,6 +366,13 @@ function goalPeakSummary(verb, peaks, homeName, awayName) {
 const scoredPeaks = computed(() => goalPeaks(goalMinutesScored.value));
 const concededPeaks = computed(() => goalPeaks(goalMinutesConceded.value));
 
+/** Макс. % в сетке тайм→матч — подсветка лидера(ов). */
+const htFtPeak = computed(() => {
+    const rows = props.goalProfile?.ht_ft || [];
+    if (!rows.length) return null;
+    return Math.max(...rows.map((r) => Number(r.pct) || 0));
+});
+
 const scoredPeakSummary = computed(() =>
     goalPeakSummary('забивает', scoredPeaks.value, props.match?.home, props.match?.away),
 );
@@ -1263,87 +1270,97 @@ function loginHref() {
                 aria-label="Голы и таймы"
             >
                 <div class="miq-panel-head">
-                    <h2 class="miq-panel-title">Голы · тайм/матч · таймы</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">средние</p>
+                    <h2 class="miq-panel-title">Голы и таймы</h2>
+                    <p class="text-[11px] font-medium text-miq-muted">средние · last 10</p>
                 </div>
 
                 <template v-if="goalProfile?.averages">
-                <div class="miq-goalprof-avgs">
-                    <div
-                        v-for="side in [goalProfile.averages.home, goalProfile.averages.away]"
-                        :key="side.team"
-                        class="miq-goalprof-avg-card"
-                    >
-                        <p class="miq-goalprof-avg-team truncate">{{ side.team }}</p>
-                        <dl class="miq-goalprof-avg-grid">
-                            <div>
-                                <dt>ЗП</dt>
-                                <dd class="tabular-nums">{{ formatStat(side.gf) }}</dd>
-                            </div>
-                            <div>
-                                <dt>ПР</dt>
-                                <dd class="tabular-nums">{{ formatStat(side.ga) }}</dd>
-                            </div>
-                            <div>
-                                <dt>Тотал</dt>
-                                <dd class="tabular-nums">{{ formatStat(side.total) }}</dd>
-                            </div>
-                        </dl>
-                    </div>
+                <div class="miq-goalprof">
+                    <table class="miq-goalprof-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="is-metric">Средние</th>
+                                <th scope="col" class="is-team-home truncate" :title="goalProfile.averages.home?.team">
+                                    {{ goalProfile.averages.home?.team }}
+                                </th>
+                                <th scope="col" class="is-team-away truncate" :title="goalProfile.averages.away?.team">
+                                    {{ goalProfile.averages.away?.team }}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Забито</th>
+                                <td class="tabular-nums is-team-home">{{ formatStat(goalProfile.averages.home?.gf) }}</td>
+                                <td class="tabular-nums is-team-away">{{ formatStat(goalProfile.averages.away?.gf) }}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Пропущено</th>
+                                <td class="tabular-nums is-team-home">{{ formatStat(goalProfile.averages.home?.ga) }}</td>
+                                <td class="tabular-nums is-team-away">{{ formatStat(goalProfile.averages.away?.ga) }}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Голов в матче</th>
+                                <td class="tabular-nums is-team-home">{{ formatStat(goalProfile.averages.home?.total) }}</td>
+                                <td class="tabular-nums is-team-away">{{ formatStat(goalProfile.averages.away?.total) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <p
                         v-if="goalProfile.averages.match_exp != null"
                         class="miq-goalprof-exp"
                     >
-                        Ожидаемый тотал матча
-                        <strong class="tabular-nums">{{ formatStat(goalProfile.averages.match_exp) }}</strong>
+                        Ожидаемый тотал
+                        <strong class="tabular-nums num-display">{{ formatStat(goalProfile.averages.match_exp) }}</strong>
                     </p>
-                </div>
 
-                <div
-                    v-if="goalProfile.ht_ft?.length"
-                    class="miq-goalprof-htft"
-                >
-                    <p class="miq-goalprof-subhead">Тайм / матч</p>
-                    <ul class="miq-goalprof-htft-list">
-                        <li
-                            v-for="row in goalProfile.ht_ft"
-                            :key="row.label"
-                            class="miq-goalprof-htft-item"
-                        >
-                            <span class="font-semibold tabular-nums text-miq-ink">{{ row.label }}</span>
-                            <span class="tabular-nums text-miq-muted">{{ row.pct }}%</span>
-                        </li>
-                    </ul>
-                    <p class="miq-goalprof-htft-hint">
-                        Первый символ — исход 1-го тайма, второй — исход матча;
-                        1 — хозяева, Н — ничья, 2 — гости.
-                    </p>
-                </div>
-
-                <div
-                    v-if="goalProfile.halves"
-                    class="miq-goalprof-halves"
-                >
                     <div
-                        v-for="half in [goalProfile.halves.first, goalProfile.halves.second]"
-                        :key="half.label"
-                        class="miq-goalprof-half"
+                        v-if="goalProfile.ht_ft?.length"
+                        class="miq-goalprof-htft"
                     >
-                        <p class="miq-goalprof-subhead">{{ half.label }}</p>
-                        <dl class="miq-goalprof-half-grid">
-                            <div>
-                                <dt>Ср. голы</dt>
-                                <dd class="tabular-nums">{{ formatStat(half.avg) }}</dd>
-                            </div>
-                            <div>
-                                <dt>ТБ 0.5 (1+ гол)</dt>
-                                <dd class="tabular-nums">{{ half.over_05 }}%</dd>
-                            </div>
-                            <div>
-                                <dt>ТБ 1.5 (2+ гола)</dt>
-                                <dd class="tabular-nums">{{ half.over_15 }}%</dd>
-                            </div>
-                        </dl>
+                        <div class="miq-goalprof-section-head">
+                            <p class="miq-goalprof-subhead">Исход тайма → исход матча</p>
+                            <p class="miq-goalprof-htft-legend">1 хозяева · Н ничья · 2 гости</p>
+                        </div>
+                        <ul class="miq-goalprof-htft-list">
+                            <li
+                                v-for="row in goalProfile.ht_ft"
+                                :key="row.label"
+                                class="miq-goalprof-htft-item"
+                                :class="{ 'is-top': row.pct === htFtPeak }"
+                            >
+                                <span class="miq-goalprof-htft-label tabular-nums">{{ row.label }}</span>
+                                <span class="miq-goalprof-htft-pct tabular-nums">{{ row.pct }}%</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div
+                        v-if="goalProfile.halves"
+                        class="miq-goalprof-halves"
+                    >
+                        <div
+                            v-for="half in [goalProfile.halves.first, goalProfile.halves.second]"
+                            :key="half.label"
+                            class="miq-goalprof-half"
+                        >
+                            <p class="miq-goalprof-subhead">{{ half.label }}</p>
+                            <dl class="miq-goalprof-half-grid">
+                                <div>
+                                    <dt>Голов в среднем</dt>
+                                    <dd class="tabular-nums">{{ formatStat(half.avg) }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Был хотя бы 1 гол</dt>
+                                    <dd class="tabular-nums">{{ half.over_05 }}%</dd>
+                                </div>
+                                <div>
+                                    <dt>Было 2+ гола</dt>
+                                    <dd class="tabular-nums">{{ half.over_15 }}%</dd>
+                                </div>
+                            </dl>
+                        </div>
                     </div>
                 </div>
                 </template>

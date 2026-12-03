@@ -631,66 +631,113 @@
         @apply col-span-2 text-[10px] text-miq-muted;
     }
 
-    /* Голы / HT-FT / таймы */
-    .miq-goalprof-avgs {
-        @apply space-y-2 px-3.5 pt-3;
+    /* Голы / HT-FT / таймы — плотная сравнительная таблица + сетка исходов */
+    .miq-goalprof {
+        @apply px-3 pb-3 pt-1 sm:px-3.5;
     }
 
-    .miq-goalprof-avg-card {
-        @apply rounded-md px-2.5 py-2;
-        border: 1px solid color-mix(in srgb, var(--miq-line) 80%, transparent);
-        background: color-mix(in srgb, var(--miq-mist-deep) 55%, white);
+    .miq-goalprof-table {
+        @apply w-full border-collapse text-left;
     }
 
-    .miq-goalprof-avg-team {
-        @apply mb-1 text-[12px] font-bold text-miq-ink;
+    .miq-goalprof-table th,
+    .miq-goalprof-table td {
+        @apply px-2 py-2 align-middle;
+        border-bottom: 1px solid color-mix(in srgb, var(--miq-line) 55%, transparent);
     }
 
-    .miq-goalprof-avg-grid {
-        @apply grid grid-cols-3 gap-2 text-center;
+    .miq-goalprof-table thead th {
+        @apply pb-1.5 pt-2 text-[12px] font-bold text-miq-ink;
     }
 
-    .miq-goalprof-avg-grid dt {
-        @apply text-[10px] uppercase tracking-wide text-miq-muted;
+    .miq-goalprof-table thead th.is-metric {
+        @apply text-[11px] font-semibold uppercase tracking-wide text-miq-muted;
     }
 
-    .miq-goalprof-avg-grid dd {
-        @apply text-sm font-bold text-miq-ink;
+    .miq-goalprof-table thead th.is-team-home,
+    .miq-goalprof-table thead th.is-team-away,
+    .miq-goalprof-table td.is-team-home,
+    .miq-goalprof-table td.is-team-away {
+        @apply text-right;
+        width: 28%;
+        max-width: 7.5rem;
+    }
+
+    .miq-goalprof-table tbody th {
+        @apply text-[13px] font-medium text-miq-ink-soft;
+    }
+
+    .miq-goalprof-table tbody td {
+        @apply text-[17px] font-bold text-miq-ink sm:text-[18px];
     }
 
     .miq-goalprof-exp {
-        @apply text-center text-[12px] text-miq-ink-soft;
+        @apply mt-2 flex items-baseline justify-between gap-2 rounded-md px-2.5 py-2 text-[13px] text-miq-ink-soft;
+        background: color-mix(in srgb, var(--miq-mist-deep) 70%, white);
+        border: 1px solid color-mix(in srgb, var(--miq-line) 70%, transparent);
     }
 
     .miq-goalprof-exp strong {
-        @apply ml-1 text-miq-ink;
+        @apply text-[20px] font-bold text-miq-ink sm:text-[22px];
+    }
+
+    .miq-goalprof-section-head {
+        @apply mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5;
     }
 
     .miq-goalprof-subhead {
-        @apply mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-miq-muted;
+        @apply text-[12px] font-semibold text-miq-ink;
     }
 
     .miq-goalprof-htft {
-        @apply px-3.5 py-3;
+        @apply mt-3 pt-3;
         border-top: 1px solid color-mix(in srgb, var(--miq-line) 50%, transparent);
+    }
+
+    .miq-goalprof-htft-legend {
+        @apply text-[11px] text-miq-muted;
     }
 
     .miq-goalprof-htft-list {
-        @apply grid grid-cols-3 gap-1 sm:grid-cols-9;
+        @apply grid grid-cols-3 gap-1.5 sm:grid-cols-9 sm:gap-1;
     }
 
     .miq-goalprof-htft-item {
-        @apply flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px];
-        background: color-mix(in srgb, var(--miq-mist-deep) 70%, white);
+        @apply flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-2;
+        background: color-mix(in srgb, var(--miq-mist-deep) 65%, white);
+        border: 1px solid transparent;
     }
 
-    .miq-goalprof-htft-hint {
-        @apply mt-2 text-[11px] leading-snug text-miq-muted;
+    .miq-goalprof-htft-item.is-top {
+        border-color: color-mix(in srgb, var(--miq-pitch) 45%, transparent);
+        background: color-mix(in srgb, var(--miq-pitch) 12%, white);
+    }
+
+    .miq-goalprof-htft-label {
+        @apply text-[12px] font-semibold text-miq-ink sm:text-[13px];
+    }
+
+    .miq-goalprof-htft-pct {
+        @apply text-[15px] font-bold text-miq-ink sm:text-[16px];
+    }
+
+    .miq-goalprof-htft-item.is-top .miq-goalprof-htft-pct {
+        color: var(--miq-pitch);
     }
 
     .miq-goalprof-halves {
-        @apply grid gap-2 px-3.5 py-3 sm:grid-cols-2;
+        @apply mt-3 grid gap-2 pt-3 sm:grid-cols-2;
         border-top: 1px solid color-mix(in srgb, var(--miq-line) 50%, transparent);
+    }
+
+    .miq-goalprof-half {
+        @apply rounded-md px-2.5 py-2;
+        background: color-mix(in srgb, var(--miq-mist-deep) 55%, white);
+        border: 1px solid color-mix(in srgb, var(--miq-line) 75%, transparent);
+    }
+
+    .miq-goalprof-half .miq-goalprof-subhead {
+        @apply mb-1.5;
     }
 
     .miq-goalprof-half-grid {
@@ -698,11 +745,11 @@
     }
 
     .miq-goalprof-half-grid dt {
-        @apply text-[10px] font-medium leading-snug text-miq-muted;
+        @apply text-[11px] font-medium leading-snug text-miq-muted;
     }
 
     .miq-goalprof-half-grid dd {
-        @apply text-sm font-bold tabular-nums text-miq-ink;
+        @apply mt-0.5 text-[16px] font-bold tabular-nums text-miq-ink sm:text-[17px];
     }
 
     .miq-table-form {

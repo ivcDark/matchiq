@@ -18,8 +18,8 @@ import (
 // maxMatchDetailsPerRun защищает от случайного «весь сезон» одной командой (один запрос к источнику на матч).
 const maxMatchDetailsPerRun = 500
 
-// SyncMatchDetails: счёт/статус, события, статистика и составы матчей по списку внешних id.
-// Единственный эндпоинт — GET /Games/{id} (числовой id SStats из payload.match_api_ids, иначе flash-id).
+// SyncMatchDetails: счёт/статус, события, статистика, составы и потери матчей по списку внешних id.
+// Эндпоинты: GET /Games/{id} и GET /Games/injuries?gameId= (числовой id SStats из payload.match_api_ids, иначе flash-id).
 type SyncMatchDetails struct{}
 
 func (SyncMatchDetails) Collect(ctx context.Context, src Source, cmd dto.Command) (*Output, error) {
@@ -57,12 +57,52 @@ func (SyncMatchDetails) Collect(ctx context.Context, src Source, cmd dto.Command
 			e.EntityType, e.ExternalID = dto.EntityMatchDetails, id
 			out.AddError(e)
 		}
-		if data != nil {
-			out.Add(dto.Entity{EntityType: dto.EntityMatchDetails, ExternalID: id, Data: *data})
+		if data == nil {
+			continue
 		}
+
+		injuries, ierr := src.Injuries(ctx, apiID)
+		if ierr != nil {
+			if fatalFetch(ierr) {
+				return nil, ierr
+			}
+			out.AddError(fetchError(id, "Games/injuries", ierr))
+			// детали матча всё равно публикуем без потерь
+		} else {
+			data.Injuries = normalizeInjuries(injuries)
+		}
+
+		out.Add(dto.Entity{EntityType: dto.EntityMatchDetails, ExternalID: id, Data: *data})
 	}
 
 	return out, nil
+}
+
+func normalizeInjuries(items []sstats.GameInjury) []dto.MatchInjuryData {
+	out := make([]dto.MatchInjuryData, 0, len(items))
+	seen := map[string]bool{}
+	for _, item := range items {
+		playerID := strings.TrimSpace(item.Player.ID.String())
+		teamID := strings.TrimSpace(item.TeamID.String())
+		if playerID == "" || teamID == "" {
+			continue
+		}
+		key := teamID + ":" + playerID
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		reason := strings.TrimSpace(deref(item.Reason))
+		out = append(out, dto.MatchInjuryData{
+			PlayerExternalID: playerID,
+			PlayerName:       strings.TrimSpace(item.Player.Name),
+			TeamExternalID:   teamID,
+			Type:             absenceType(reason),
+			Reason:           reason,
+		})
+	}
+
+	return out
 }
 
 // fatalFetch — ошибки, после которых продолжать бессмысленно: ключ, лимит запросов, отмена.

@@ -84,6 +84,18 @@ type MatchDetailsData struct {
 	Events       []MatchEventData       `json:"events"`
 	TeamStats    []TeamStatsData        `json:"team_stats"`
 	PlayerStats  []PlayerMatchStatsData `json:"player_stats"`
+	// Injuries — игроки, пропускающие матч (/Games/injuries). Пустой список = «источник ответил, потерь нет»;
+	// nil (поля нет) Laravel не трогает player_absences.
+	Injuries []MatchInjuryData `json:"injuries,omitempty"`
+}
+
+// MatchInjuryData — игрок вне заявки на матч (травма / карточки). Id — числовые SStats.
+type MatchInjuryData struct {
+	PlayerExternalID string `json:"player_external_id"`
+	PlayerName       string `json:"player_name,omitempty"`
+	TeamExternalID   string `json:"team_external_id"`
+	Type             string `json:"type"`
+	Reason           string `json:"reason,omitempty"`
 }
 
 // MatchStateData — текущее состояние матча из шапки /Games/{id}. Пустые (null) поля Laravel не трогает.

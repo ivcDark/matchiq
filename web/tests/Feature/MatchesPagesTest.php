@@ -610,7 +610,6 @@ class MatchesPagesTest extends TestCase
                 ->where('markets', [])
                 ->where('comments', [])
                 ->where('refereeStats', null)
-                ->where('comparison.match', [])
                 ->where('sourceIds', null)
                 ->where('formBlocks.0.id', 'h2h')
                 ->has('formBlocks', 5)
@@ -621,7 +620,19 @@ class MatchesPagesTest extends TestCase
                 ->has('standings', 2)
                 ->where('standings.0.team', 'Зенит')
                 ->where('standings.0.highlight', true)
-                ->where('standings.0.pts', 3));
+                ->where('standings.0.pts', 3)
+                ->has('trends.home', 5)
+                ->has('trends.away', 5)
+                ->where('trends.home.0.key', 'scored')
+                ->where('goalProfile.averages.home.gf', 3)
+                ->where('goalProfile.averages.away.ga', 3)
+                ->has('comparison.match')
+                ->where('comparison.match.0.key', 'goals')
+                ->where('comparison.match.0.home', 3)
+                ->where('comparison.match.0.away', 0)
+                ->where('homeAway.last5.home.context', 'дома')
+                ->where('homeAway.last5.home.gf', 3)
+                ->where('goalMinutes.scored', []));
     }
 
     public function test_show_hides_source_ids_from_regular_user(): void

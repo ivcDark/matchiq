@@ -5,6 +5,7 @@ namespace App\Services\Ingestion\Entity;
 use App\Data\Ingestion\ResultEntity;
 use App\Data\Ingestion\UpsertContext;
 use App\Data\Ingestion\UpsertResult;
+use App\Enums\AbsenceType;
 use App\Enums\ExternalEntityType;
 use App\Enums\MatchEventType;
 use App\Enums\MatchPeriod;
@@ -21,6 +22,7 @@ use App\Repositories\MatchLineupRepository;
 use App\Repositories\MatchRepository;
 use App\Repositories\MatchStatsRepository;
 use App\Repositories\MatchTeamRepository;
+use App\Repositories\PlayerAbsenceRepository;
 use App\Repositories\PlayerRepository;
 use App\Repositories\SourceProviderRepository;
 use App\Services\Ingestion\Exceptions\IngestionEntityException;
@@ -50,6 +52,8 @@ class MatchDetailsUpserter implements EntityUpserter
         private readonly ExternalIdRepository $externalIds,
         private readonly PlayerRepository $players,
         private readonly SourceProviderRepository $providers,
+        private readonly PlayerAbsenceRepository $absences,
+        private readonly SstatsApiIds $apiIds,
     ) {}
 
     public function type(): ExternalEntityType
@@ -84,6 +88,9 @@ class MatchDetailsUpserter implements EntityUpserter
         $this->syncTeamStats($matchId, $this->list($data, 'team_stats'), $refs, $children);
         $this->syncPlayerStats($matchId, $this->list($data, 'player_stats'), $refs, $children);
         $this->syncState($match, $data['state'] ?? null, $children);
+        if (array_key_exists('injuries', $data)) {
+            $this->syncInjuries($match, $this->list($data, 'injuries'), $refs, $children);
+        }
 
         return new UpsertResult($this->aggregate($children), $matchId, $children);
     }
@@ -375,6 +382,60 @@ class MatchDetailsUpserter implements EntityUpserter
 
         $outcome = $this->matches->applyState($match, $attributes);
         $children['match_state'][$outcome->value] = ($children['match_state'][$outcome->value] ?? 0) + 1;
+    }
+
+    /**
+     * Потери матча из /Games/injuries → активные player_absences (без закрытия прочих).
+     *
+     * @param  list<array>  $list
+     * @param  array<string, array<string, int>>  $children
+     */
+    private function syncInjuries(FootballMatch $match, array $list, MatchReferences $refs, array &$children): void
+    {
+        if ($list === []) {
+            return;
+        }
+
+        $byTeam = [];
+        $skipped = 0;
+        foreach ($list as $row) {
+            $teamExternalId = trim((string) ($row['team_external_id'] ?? ''));
+            $teamId = $teamExternalId === '' ? null : $this->apiIds->find(ExternalEntityType::Team, $teamExternalId);
+            if ($teamId === null || ! in_array($teamId, [$match->home_team_id, $match->away_team_id], true)) {
+                $skipped++;
+
+                continue;
+            }
+            $playerId = $refs->resolvesApiPlayers()
+                ? $refs->apiPlayer($row['player_external_id'] ?? null, $row['player_name'] ?? null, $teamId)
+                : null;
+            if ($playerId === null) {
+                $playerId = $this->apiIds->find(ExternalEntityType::Player, trim((string) ($row['player_external_id'] ?? '')));
+            }
+            if ($playerId === null) {
+                $skipped++;
+
+                continue;
+            }
+            $type = AbsenceType::tryFrom((string) ($row['type'] ?? '')) ?? AbsenceType::Injury;
+            $byTeam[$teamId][] = [
+                'player_id' => $playerId,
+                'type' => $type,
+                'reason' => mb_substr(trim((string) ($row['reason'] ?? '')), 0, 255) ?: null,
+                'since' => null,
+                'expected_return' => null,
+            ];
+        }
+
+        $counts = $skipped > 0 ? ['skipped' => $skipped] : [];
+        foreach ($byTeam as $teamId => $absences) {
+            foreach ($this->absences->upsertActive($teamId, $absences) as $outcome => $n) {
+                $counts[$outcome] = ($counts[$outcome] ?? 0) + $n;
+            }
+        }
+        if ($counts !== []) {
+            $children['player_absences'] = $counts;
+        }
     }
 
     private function int(mixed $value, string $field): ?int
