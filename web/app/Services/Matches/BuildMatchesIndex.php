@@ -85,7 +85,7 @@ class BuildMatchesIndex
      * Таблица считается по сыгранным матчам; бомбардиры — из событий матчей.
      * Скорострелы (голы на минуту) — кросс-лига за год, не зависят от выбранной лиги (в правом рейле свёрнуты).
      *
-     * @param  list<array{pos: int, player: string, team: string, league: string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>  $hotScorers
+     * @param  list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>  $hotScorers
      * @return array<string, mixed>
      */
     private function widgets(?Competition $competition, array $hotScorers): array
@@ -141,7 +141,7 @@ class BuildMatchesIndex
      * (голы и минуты из `match_player_stats`, порог — HOT_SCORERS_MIN_MINUTES). Показатель — Гол/90 (голы · 90 / минуты).
      *
      * @param  list<int>  $competitionIds
-     * @return list<array{pos: int, player: string, team: string, league: string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>
+     * @return list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>
      */
     private function hotScorers(array $competitionIds): array
     {
@@ -153,16 +153,22 @@ class BuildMatchesIndex
             self::HOT_SCORERS_WIDGET_ROWS,
         );
 
-        return array_map(fn (array $row, int $i) => [
-            'pos' => $i + 1,
-            'player' => $row['player']->localized('name', $locale),
-            'team' => $row['team']->localized('name', $locale),
-            'league' => $row['competition']->localized('short_name', $locale) ?: $row['competition']->localized('name', $locale),
-            'goals' => $row['goals'],
-            'minutes' => $row['minutes'],
-            'goals_per_90' => $row['goals_per_90'],
-            'minutes_per_goal' => $row['minutes_per_goal'],
-        ], $rows, array_keys($rows));
+        return array_map(function (array $row, int $i) use ($locale) {
+            $league = LeaguePayload::make($row['competition']);
+
+            return [
+                'pos' => $i + 1,
+                'player' => $row['player']->localized('name', $locale),
+                'team' => $row['team']->localized('name', $locale),
+                'league' => $league['short'] ?: $league['name'],
+                'country' => $league['country'],
+                'country_code' => $league['country_code'],
+                'goals' => $row['goals'],
+                'minutes' => $row['minutes'],
+                'goals_per_90' => $row['goals_per_90'],
+                'minutes_per_goal' => $row['minutes_per_goal'],
+            ];
+        }, $rows, array_keys($rows));
     }
 
     /** @return array<string, mixed> */
@@ -174,6 +180,8 @@ class BuildMatchesIndex
             'id' => $league['id'],
             'label' => LeaguePayload::label($competition),
             'short' => $league['short'],
+            'country' => $league['country'],
+            'country_code' => $league['country_code'],
             'tournament_id' => $league['tournament_id'],
         ];
     }

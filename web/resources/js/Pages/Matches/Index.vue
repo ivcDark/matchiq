@@ -1,4 +1,5 @@
 <script setup>
+import CountryFlag from '@/Components/CountryFlag.vue';
 import MatchOfDay from '@/Components/MatchOfDay.vue';
 import MatchPickCart from '@/Components/MatchPickCart.vue';
 import MatchProbTiles from '@/Components/MatchProbTiles.vue';
@@ -329,6 +330,8 @@ const matchesByLeague = computed(() => {
                 key: leagueId,
                 label: league?.name || league?.short || leagueId,
                 tournamentId: league?.tournament_id ?? null,
+                country: league?.country || '',
+                countryCode: league?.country_code || null,
                 sortOrder: typeof league?.sort_order === 'number' ? league.sort_order : Number.MAX_SAFE_INTEGER,
                 matches: [],
             });
@@ -684,6 +687,8 @@ const upcomingMatches = computed(() => {
                 match,
                 leagueLabel: group.label,
                 tournamentId: group.tournamentId ?? null,
+                country: group.country || '',
+                countryCode: group.countryCode || null,
             });
         }
     }
@@ -713,14 +718,17 @@ const featured = computed(() => {
 
 /** В рейле показываем только реальный текст модели — без контентных заглушек. */
 const previewItems = computed(() => {
-    const items = upcomingMatches.value.flatMap(({ match, leagueLabel }) => {
+    const items = upcomingMatches.value.flatMap(({ match, leagueLabel, country, countryCode }) => {
         const text = typeof match.preview === 'string' ? match.preview.trim() : '';
         if (!text) return [];
         return [{
             id: match.id,
             href: matchShowHref(match),
             title: firstSentence(text),
-            meta: `${leagueLabel} · ${formatKickoff(match.kickoff_at)}`,
+            leagueLabel,
+            country: country || '',
+            countryCode: countryCode || null,
+            time: formatKickoff(match.kickoff_at),
         }];
     });
     return items.slice(0, 5);
@@ -1163,6 +1171,8 @@ onMounted(() => {
                         :match="featured.match"
                         :href="matchShowHref(featured.match)"
                         :league-label="featured.leagueLabel"
+                        :league-country="featured.country"
+                        :league-country-code="featured.countryCode"
                         :tournament-href="featured.tournamentId
                             ? route('tournaments.show', featured.tournamentId)
                             : ''"
@@ -1204,7 +1214,10 @@ onMounted(() => {
                                         class="miq-league-head miq-league-head-link"
                                         :title="`${group.label} — страница турнира`"
                                     >
-                                        <span>{{ group.label }}</span>
+                                        <span class="miq-league-head-main">
+                                            <CountryFlag :country="group.country" :code="group.countryCode" />
+                                            <span class="truncate">{{ group.label }}</span>
+                                        </span>
                                         <svg
                                             class="miq-link-chevron"
                                             viewBox="0 0 20 20"
@@ -1219,7 +1232,10 @@ onMounted(() => {
                                         </svg>
                                     </Link>
                                     <p v-else class="miq-league-head">
-                                        {{ group.label }}
+                                        <span class="miq-league-head-main">
+                                            <CountryFlag :country="group.country" :code="group.countryCode" />
+                                            <span class="truncate">{{ group.label }}</span>
+                                        </span>
                                     </p>
                                     <ul>
                                         <li v-for="match in group.matches" :key="match.id">
@@ -1305,14 +1321,15 @@ onMounted(() => {
                             <Link :href="route('me')" class="miq-panel-link">Все →</Link>
                         </div>
                         <ul class="divide-y divide-miq-line/50">
-                            <li v-for="{ match, leagueLabel } in openPicks" :key="`pick-${match.id}`">
+                            <li v-for="{ match, leagueLabel, country, countryCode } in openPicks" :key="`pick-${match.id}`">
                                 <Link :href="matchShowHref(match)" class="miq-decision-item">
                                     <div class="min-w-0">
                                         <p class="truncate text-sm font-bold text-miq-ink">
                                             {{ match.home }} — {{ match.away }}
                                         </p>
-                                        <p class="mt-0.5 truncate text-[11px] text-miq-muted">
-                                            {{ leagueLabel }} · {{ match.user_pick.market }} · {{ match.user_pick.label }}
+                                        <p class="miq-inline-league mt-0.5 truncate text-[11px] text-miq-muted">
+                                            <CountryFlag :country="country" :code="countryCode" />
+                                            <span class="truncate">{{ leagueLabel }} · {{ match.user_pick.market }} · {{ match.user_pick.label }}</span>
                                         </p>
                                     </div>
                                     <span class="miq-decision-points">+{{ match.user_pick.potential_points }}</span>
@@ -1332,7 +1349,10 @@ onMounted(() => {
                                     <p class="text-sm font-semibold leading-snug text-miq-ink">
                                         {{ item.title }}
                                     </p>
-                                    <p class="mt-1 truncate text-[11px] text-miq-muted">{{ item.meta }}</p>
+                                    <p class="miq-inline-league mt-1 truncate text-[11px] text-miq-muted">
+                                        <CountryFlag :country="item.country" :code="item.countryCode" />
+                                        <span class="truncate">{{ item.leagueLabel }} · {{ item.time }}</span>
+                                    </p>
                                 </Link>
                             </li>
                         </ul>
@@ -1387,6 +1407,10 @@ onMounted(() => {
                                 class="miq-panel-link"
                                 :title="`${widgetLeagueLabel} — страница турнира`"
                             >
+                                <CountryFlag
+                                    :country="widgets.league.country"
+                                    :code="widgets.league.country_code"
+                                />
                                 <span class="truncate">{{ widgetLeagueLabel }}</span>
                                 <svg
                                     class="miq-link-chevron"
@@ -1401,8 +1425,12 @@ onMounted(() => {
                                     <path d="M7.5 5l5 5-5 5" />
                                 </svg>
                             </Link>
-                            <p v-else class="truncate text-xs font-medium text-miq-ink-soft">
-                                {{ widgetLeagueLabel }}
+                            <p v-else class="miq-inline-league truncate text-xs font-medium text-miq-ink-soft">
+                                <CountryFlag
+                                    :country="widgets?.league?.country"
+                                    :code="widgets?.league?.country_code"
+                                />
+                                <span class="truncate">{{ widgetLeagueLabel }}</span>
                             </p>
                         </div>
 
@@ -1514,8 +1542,10 @@ onMounted(() => {
                                     <p class="truncate text-sm font-semibold text-miq-ink">
                                         {{ row.player }}
                                     </p>
-                                    <p class="truncate text-[11px] text-miq-muted">
-                                        {{ row.team }} · {{ row.league }}
+                                    <p class="miq-inline-league truncate text-[11px] text-miq-muted">
+                                        <span class="truncate">{{ row.team }} ·</span>
+                                        <CountryFlag :country="row.country" :code="row.country_code" />
+                                        <span class="truncate">{{ row.league }}</span>
                                     </p>
                                 </div>
                                 <div class="text-right">

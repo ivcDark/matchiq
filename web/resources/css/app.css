@@ -2339,6 +2339,19 @@
         background: color-mix(in srgb, var(--miq-lime) 22%, white);
     }
 
+    .miq-league-head-main,
+    .miq-inline-league {
+        @apply inline-flex min-w-0 items-center gap-1.5;
+    }
+
+    .miq-league-head-main .miq-league-tab-flag,
+    .miq-inline-league .miq-league-tab-flag,
+    .miq-motd-league .miq-league-tab-flag,
+    .miq-panel-link .miq-league-tab-flag {
+        width: 16px;
+        height: 12px;
+    }
+
     a.miq-league-head {
         @apply transition-colors;
         transition-duration: 160ms;
@@ -4573,13 +4586,27 @@
         box-shadow: inset 0 3px 0 var(--miq-pitch), 0 6px 18px color-mix(in srgb, var(--miq-ink) 8%, transparent);
     }
 
+    .miq-motd-meta {
+        @apply inline-flex min-w-0 max-w-full items-center;
+    }
+
     .miq-motd-league {
-        @apply truncate font-medium text-miq-ink-soft transition hover:text-miq-pitch hover:underline;
+        @apply inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-miq-ink-soft transition;
         background: transparent;
         border: 0;
         padding: 0;
         cursor: pointer;
-        max-width: 100%;
+    }
+
+    .miq-motd-league:not(.is-static):hover,
+    .miq-motd-league:not(.is-static):focus-visible {
+        color: var(--miq-pitch);
+        text-decoration: underline;
+        outline: none;
+    }
+
+    .miq-motd-league.is-static {
+        cursor: default;
     }
 
     .miq-motd-head {

@@ -189,7 +189,11 @@ class MatchCatalogRepository
 
         $players = Player::whereIn('id', array_keys($top))->get()->keyBy('id');
         $teams = Team::whereIn('id', array_column($top, 'team_id'))->get()->keyBy('id');
-        $competitions = Competition::whereIn('id', array_column($top, 'competition_id'))->get()->keyBy('id');
+        $competitions = Competition::query()
+            ->with('country')
+            ->whereIn('id', array_column($top, 'competition_id'))
+            ->get()
+            ->keyBy('id');
 
         $out = [];
         foreach ($top as $playerId => $row) {
