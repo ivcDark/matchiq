@@ -79,12 +79,6 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 
-const filters = [
-    { id: 'best', label: 'Лучшие' },
-    { id: 'worst', label: 'Худшие' },
-    { id: 'popular', label: 'Популярные' },
-];
-
 /** Категории рынков (как у БК). */
 const marketCategories = [
     { id: 'all', label: 'Все', title: 'Все рынки' },
@@ -106,7 +100,6 @@ const MARKET_CATEGORY_TITLE = {
     reds: 'Красные карточки',
 };
 
-const activeFilter = ref('best');
 const activeMarketCategory = ref('results');
 
 /** Черновик прогноза: максимум одно событие на матч; сохраняется отдельным действием. */
@@ -224,39 +217,17 @@ const matchStarted = computed(() => {
 const hasCart = computed(() => !!cart.value || !!props.userPick);
 const isGuest = computed(() => !user.value);
 
-function marketMaxProb(market) {
-    const outcomes = market?.outcomes || [];
-    if (!outcomes.length) return 0;
-    return Math.max(...outcomes.map((o) => Number(o.prob) || 0));
-}
-
-function marketMinProb(market) {
-    const outcomes = market?.outcomes || [];
-    if (!outcomes.length) return 0;
-    return Math.min(...outcomes.map((o) => Number(o.prob) || 0));
-}
-
-function marketPopular(market) {
-    if (typeof market?.popular_pct === 'number') return market.popular_pct;
-    const outcomes = market?.outcomes || [];
-    if (!outcomes.length) return 0;
-    return Math.max(...outcomes.map((o) => Number(o.popular_pct) || 0));
-}
-
 function marketCategoryOf(market) {
     return market?.category || 'results';
 }
 
-function sortMarkets(list) {
-    const next = [...list];
-    if (activeFilter.value === 'worst') {
-        next.sort((a, b) => marketMinProb(a) - marketMinProb(b));
-    } else if (activeFilter.value === 'popular') {
-        next.sort((a, b) => marketPopular(b) - marketPopular(a));
-    } else {
-        next.sort((a, b) => marketMaxProb(b) - marketMaxProb(a));
-    }
-    return next;
+function peopleLabel(outcome) {
+    if (outcome?.popular_pct == null) return '—';
+    return `${outcome.popular_pct}%`;
+}
+
+function stripCanPick() {
+    return !pickClosed.value && !props.userPick;
 }
 
 const marketCategoryCounts = computed(() => {
@@ -278,13 +249,12 @@ const marketCategoryTabs = computed(() =>
     })),
 );
 
-/** Рынки с учётом категории + сортировки Лучшие/Худшие/Популярные. */
+/** Рынки выбранной категории; порядок как с бэка. */
 const filteredMarkets = computed(() => {
     const cat = activeMarketCategory.value;
-    const list = (props.markets || []).filter(
+    return (props.markets || []).filter(
         (m) => cat === 'all' || marketCategoryOf(m) === cat,
     );
-    return sortMarkets(list);
 });
 
 /** Группы для режима «Все»: заголовок категории → рынки. */
@@ -1208,7 +1178,7 @@ function loginHref() {
                 </ul>
             </section>
 
-            <!-- 3. Markets (BK-style groups) -->
+            <!-- 3. Markets: вкладки по типу + тонкие плашки исходов -->
             <section
                 class="miq-panel animate-miq-fade-up"
                 style="animation-delay: 120ms"
@@ -1216,33 +1186,14 @@ function loginHref() {
             >
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">События</h2>
-                    <p class="text-[11px] font-medium text-miq-muted">рынки · % ИИ</p>
+                    <p class="text-[11px] font-medium text-miq-muted">ИИ · люди · очки</p>
                 </div>
 
                 <div class="miq-events-toolbar">
                     <div
-                        class="miq-events-sort inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
-                        role="tablist"
-                        aria-label="Сортировка рынков"
-                    >
-                        <button
-                            v-for="f in filters"
-                            :key="f.id"
-                            type="button"
-                            role="tab"
-                            class="miq-period miq-events-sort-tab"
-                            :class="{ 'is-active': activeFilter === f.id }"
-                            :aria-selected="activeFilter === f.id"
-                            @click="activeFilter = f.id"
-                        >
-                            {{ f.label }}
-                        </button>
-                    </div>
-
-                    <div
                         class="miq-market-cats"
                         role="tablist"
-                        aria-label="Категории рынков"
+                        aria-label="Типы событий"
                     >
                         <button
                             v-for="cat in marketCategoryTabs"
@@ -1265,7 +1216,7 @@ function loginHref() {
 
                     <p class="miq-events-hint">
                         <template v-if="userPick">Ваш прогноз зафиксирован — изменить его нельзя.</template>
-                        <template v-else>Выберите одно событие до старта и сохраните. После сохранения изменить нельзя.</template>
+                        <template v-else>Нажмите на плашку, чтобы выбрать событие. После сохранения изменить нельзя.</template>
                     </p>
                     <p
                         v-if="matchStarted"
@@ -1292,95 +1243,88 @@ function loginHref() {
                             {{ group.title }}
                             <span class="miq-market-group-count tabular-nums">{{ group.markets.length }}</span>
                         </h3>
-                        <ul class="space-y-1">
-                            <li
-                                v-for="market in group.markets"
-                                :key="market.id"
-                                class="miq-market-card"
-                                :class="{ 'has-pick': marketHasPick(market) }"
-                            >
-                                <div class="miq-market-head">
-                                    <h4 class="miq-market-name">{{ market.name }}</h4>
-                                    <p
-                                        v-if="marketPopular(market)"
-                                        class="miq-market-pop"
-                                    >
-                                        топ {{ marketPopular(market) }}%
-                                    </p>
-                                </div>
 
-                                <div
-                                    class="miq-outcome-grid"
-                                    :class="{
-                                        'is-triple': (market.outcomes || []).length === 3,
-                                        'is-binary': (market.outcomes || []).length === 2,
-                                    }"
-                                    role="group"
-                                    :aria-label="market.name"
+                        <div
+                            v-for="market in group.markets"
+                            :key="market.id"
+                            class="miq-market-block"
+                            :class="{ 'has-pick': marketHasPick(market) }"
+                        >
+                            <div class="miq-market-head">
+                                <h4 class="miq-market-name">{{ market.name }}</h4>
+                            </div>
+
+                            <ul
+                                class="miq-event-strips"
+                                role="list"
+                                :aria-label="market.name"
+                            >
+                                <li
+                                    v-for="outcome in market.outcomes"
+                                    :key="outcome.id"
                                 >
-                                    <div
-                                        v-for="outcome in market.outcomes"
-                                        :key="outcome.id"
-                                        class="miq-outcome-cell"
-                                        :class="{ 'is-picked': isPicked(outcome.id), 'is-in-cart': isInCart(outcome.id) }"
+                                    <button
+                                        type="button"
+                                        class="miq-event-strip"
+                                        :class="{
+                                            'is-picked': isPicked(outcome.id),
+                                            'is-in-cart': isInCart(outcome.id),
+                                            'is-locked': !stripCanPick(),
+                                            'is-selectable': stripCanPick(),
+                                        }"
+                                        :aria-pressed="isInCart(outcome.id) || isPicked(outcome.id)"
+                                        :aria-label="`${outcome.label}: ИИ ${outcome.prob}%, люди ${peopleLabel(outcome)}, +${outcome.points}`"
+                                        @click="onPick(outcome)"
                                     >
-                                        <p class="miq-outcome-label">{{ outcome.label }}</p>
-                                        <div class="miq-outcome-signals">
-                                            <div>
-                                                <span>Модель</span>
-                                                <b class="tabular-nums">{{ outcome.prob }}%</b>
-                                            </div>
-                                            <div>
-                                                <span>Люди</span>
-                                                <b v-if="outcome.popular_pct != null" class="tabular-nums">{{ outcome.popular_pct }}%</b>
-                                                <b v-else class="is-empty">мало прогнозов</b>
-                                            </div>
-                                            <div class="is-points">
-                                                <span>Очки</span>
-                                                <b class="tabular-nums">+{{ outcome.points }}</b>
-                                            </div>
-                                        </div>
-                                        <div class="miq-outcome-bar" aria-hidden="true">
-                                            <span :style="{ width: `${outcome.prob}%` }" />
-                                        </div>
-                                        <div class="miq-outcome-foot">
-                                            <div class="miq-outcome-side">
-                                                <p class="miq-outcome-meta">
-                                                    <span
-                                                        v-if="match.status === 'finished' && outcome.hit === true"
-                                                        class="miq-outcome-hit is-yes"
-                                                    >зашло</span>
-                                                    <span
-                                                        v-else-if="match.status === 'finished' && outcome.hit === false"
-                                                        class="miq-outcome-hit"
-                                                    >мимо</span>
-                                                    <span
-                                                        v-else-if="match.status === 'finished' && outcome.hit == null"
-                                                        class="miq-outcome-hit is-pending"
-                                                    >результат уточняется</span>
-                                                </p>
-                                            </div>
+                                        <span class="miq-event-strip-main">
+                                            <span class="miq-event-strip-name">{{ outcome.label }}</span>
                                             <span
-                                                v-if="isPicked(outcome.id)"
-                                                class="miq-pick-btn miq-outcome-pick is-active is-locked"
-                                            >
-                                                Ваш прогноз
+                                                v-if="match.status === 'finished' && outcome.hit === true"
+                                                class="miq-outcome-hit is-yes"
+                                            >зашло</span>
+                                            <span
+                                                v-else-if="match.status === 'finished' && outcome.hit === false"
+                                                class="miq-outcome-hit"
+                                            >мимо</span>
+                                            <span
+                                                v-else-if="match.status === 'finished' && outcome.hit == null"
+                                                class="miq-outcome-hit is-pending"
+                                            >уточняется</span>
+                                            <span
+                                                v-else-if="isPicked(outcome.id)"
+                                                class="miq-event-strip-badge"
+                                            >ваш прогноз</span>
+                                            <span
+                                                v-else-if="isInCart(outcome.id)"
+                                                class="miq-event-strip-badge is-cart"
+                                            >в прогнозе</span>
+                                        </span>
+
+                                        <span class="miq-event-strip-signals">
+                                            <span class="miq-event-strip-signal">
+                                                <small>ИИ</small>
+                                                <b class="tabular-nums">{{ outcome.prob }}%</b>
                                             </span>
-                                            <button
-                                                v-else-if="!pickClosed && !userPick"
-                                                type="button"
-                                                class="miq-pick-btn miq-outcome-pick"
-                                                :class="{ 'is-cart': isInCart(outcome.id) }"
-                                                :aria-pressed="isInCart(outcome.id)"
-                                                @click="onPick(outcome)"
-                                            >
-                                                {{ isInCart(outcome.id) ? 'В прогнозе' : `Выбрать · +${outcome.points}` }}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-                        </ul>
+                                            <span class="miq-event-strip-signal">
+                                                <small>Люди</small>
+                                                <b
+                                                    class="tabular-nums"
+                                                    :class="{ 'is-empty': outcome.popular_pct == null }"
+                                                >{{ peopleLabel(outcome) }}</b>
+                                            </span>
+                                            <span class="miq-event-strip-points tabular-nums">+{{ outcome.points }}</span>
+                                        </span>
+
+                                        <span
+                                            class="miq-event-strip-bar"
+                                            aria-hidden="true"
+                                        >
+                                            <span :style="{ width: `${Math.min(100, Number(outcome.prob) || 0)}%` }" />
+                                        </span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
                     </section>
                 </div>
                 <div
