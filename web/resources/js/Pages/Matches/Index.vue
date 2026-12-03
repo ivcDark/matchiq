@@ -29,6 +29,7 @@ const props = defineProps({
             standings: [],
             scorers: [],
             hotScorers: [],
+            leadingScorers: [],
         }),
     },
 });
@@ -1593,6 +1594,60 @@ onMounted(() => {
                                         </td>
                                         <td class="px-3 py-2 text-right font-semibold tabular-nums text-miq-pitch-deep">
                                             {{ row.minutes_per_goal ?? minutesPerGoal(row.goals, row.minutes) }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section
+                        v-if="widgets.leadingScorers?.length"
+                        class="miq-panel"
+                        aria-label="Бомбардиры"
+                    >
+                        <div class="miq-panel-head">
+                            <h2 class="miq-panel-title">Бомбардиры</h2>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full min-w-[16rem] text-left text-sm">
+                                <thead>
+                                    <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
+                                        <th class="px-3 py-2 font-semibold">#</th>
+                                        <th class="px-1 py-2 font-semibold">Игрок</th>
+                                        <th class="px-3 py-2 text-right font-semibold" title="Голы">Г</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr
+                                        v-for="row in widgets.leadingScorers"
+                                        :key="row.pos"
+                                        class="border-b border-miq-line/40 last:border-0"
+                                    >
+                                        <td class="px-3 py-2 align-middle">
+                                            <span
+                                                class="miq-rank"
+                                                :class="{ 'is-top': row.pos <= 3 }"
+                                            >
+                                                {{ row.pos }}
+                                            </span>
+                                        </td>
+                                        <td class="min-w-0 px-1 py-2 align-middle">
+                                            <p class="truncate font-semibold text-miq-ink">
+                                                {{ row.player }}
+                                            </p>
+                                            <p class="miq-inline-league mt-0.5 truncate text-[11px] text-miq-muted">
+                                                <span class="truncate">{{ row.team }} ·</span>
+                                                <CountryFlag
+                                                    :league="row.league_id || row.league"
+                                                    :country="row.country"
+                                                    :code="row.country_code"
+                                                />
+                                                <span class="truncate">{{ row.league }}</span>
+                                            </p>
+                                        </td>
+                                        <td class="px-3 py-2 text-right font-semibold tabular-nums text-miq-pitch-deep">
+                                            {{ row.goals }}
                                         </td>
                                     </tr>
                                 </tbody>

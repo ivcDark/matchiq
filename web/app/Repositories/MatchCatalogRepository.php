@@ -211,6 +211,76 @@ class MatchCatalogRepository
         return $out;
     }
 
+    /**
+     * Бомбардиры за период по всем переданным соревнованиям (кросс-лига): сумма голов из `match_player_stats`
+     * по сыгранным матчам. Ранжирование — по голам ↓, затем минутам ↓, затем id игрока.
+     * Игрок в нескольких командах/лигах — одна строка; команда и соревнование — где он провёл больше минут.
+     *
+     * @param  list<int>  $competitionIds
+     * @return list<array{player: Player, team: Team, competition: Competition, goals: int, minutes: int}>
+     */
+    public function leadingScorersSince(array $competitionIds, CarbonInterface $since, int $limit): array
+    {
+        if ($competitionIds === []) {
+            return [];
+        }
+
+        $rows = MatchPlayerStat::query()
+            ->join('matches', 'matches.id', '=', 'match_player_stats.match_id')
+            ->selectRaw('match_player_stats.player_id, match_player_stats.team_id, matches.competition_id')
+            ->selectRaw('sum(match_player_stats.minutes) as minutes, sum(match_player_stats.goals) as goals')
+            ->where('matches.status', MatchStatus::Finished)
+            ->whereIn('matches.competition_id', $competitionIds)
+            ->where('matches.kickoff_at', '>=', $since)
+            ->where('match_player_stats.minutes', '>', 0)
+            ->groupBy('match_player_stats.player_id', 'match_player_stats.team_id', 'matches.competition_id')
+            ->get();
+
+        $byPlayer = [];
+        foreach ($rows as $row) {
+            $minutes = (int) $row->minutes;
+            $acc = &$byPlayer[$row->player_id];
+            $acc ??= ['goals' => 0, 'minutes' => 0, 'best' => 0, 'team_id' => $row->team_id, 'competition_id' => $row->competition_id];
+            $acc['goals'] += (int) $row->goals;
+            $acc['minutes'] += $minutes;
+            if ($minutes > $acc['best']) {
+                $acc['best'] = $minutes;
+                $acc['team_id'] = $row->team_id;
+                $acc['competition_id'] = $row->competition_id;
+            }
+            unset($acc);
+        }
+
+        $top = array_filter($byPlayer, fn (array $r) => $r['goals'] > 0);
+        uksort($top, fn (int $a, int $b) => [$top[$b]['goals'], $top[$b]['minutes'], $a]
+            <=> [$top[$a]['goals'], $top[$a]['minutes'], $b]);
+        $top = array_slice($top, 0, $limit, true);
+        if ($top === []) {
+            return [];
+        }
+
+        $players = Player::whereIn('id', array_keys($top))->get()->keyBy('id');
+        $teams = Team::whereIn('id', array_column($top, 'team_id'))->get()->keyBy('id');
+        $competitions = Competition::query()
+            ->with('country')
+            ->whereIn('id', array_column($top, 'competition_id'))
+            ->get()
+            ->keyBy('id');
+
+        $out = [];
+        foreach ($top as $playerId => $row) {
+            $out[] = [
+                'player' => $players[$playerId],
+                'team' => $teams[$row['team_id']],
+                'competition' => $competitions[$row['competition_id']],
+                'goals' => $row['goals'],
+                'minutes' => $row['minutes'],
+            ];
+        }
+
+        return $out;
+    }
+
     public function previewFor(int $matchId, string $locale): ?MatchPreview
     {
         return MatchPreview::query()

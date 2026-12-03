@@ -294,6 +294,7 @@ class MatchesPagesTest extends TestCase
                 ->where('widgets.standings.2.team', 'Спартак')
                 ->where('widgets.scorers', [])
                 ->where('widgets.hotScorers', [])
+                ->where('widgets.leadingScorers', [])
                 ->missing('widgets.news'));
     }
 
@@ -367,6 +368,69 @@ class MatchesPagesTest extends TestCase
                 ->where('widgets.hotScorers.1.goals', 2)
                 ->where('widgets.hotScorers.1.minutes', 600)
                 ->where('widgets.hotScorers.1.goals_per_90', 0.3));
+    }
+
+    public function test_index_leading_scorers_widget_ranks_by_total_goals_across_leagues(): void
+    {
+        $recent = $this->makeMatch('zenit', 'spartak', now()->subMonth()->toDateTimeString(), MatchStatus::Finished, [3, 0]);
+        $recent2 = $this->makeMatch('zenit', 'spartak', now()->subMonths(2)->toDateTimeString(), MatchStatus::Finished, [2, 0]);
+        $old = $this->makeMatch('zenit', 'spartak', now()->subYears(2)->toDateTimeString(), MatchStatus::Finished, [5, 0]);
+
+        $other = $this->makeCompetition('fnl', 'First League', ['ru' => 'ФНЛ'], CompetitionStatus::Live, 20, 'ФНЛ', ['ru' => 'ФНЛ']);
+        $otherSeason = Season::create([
+            'competition_id' => $other->id, 'label' => '2026-2027', 'slug' => 'fnl-2026-2027', 'is_current' => true,
+        ]);
+        $otherStage = Stage::create([
+            'season_id' => $otherSeason->id, 'name' => 'Main', 'type' => StageType::League, 'cycles' => 2, 'has_standings' => true,
+        ]);
+        $otherRound = Round::create(['stage_id' => $otherStage->id, 'number' => 1, 'type' => 'matchday']);
+        $otherMatch = FootballMatch::create([
+            'competition_id' => $other->id,
+            'season_id' => $otherSeason->id,
+            'stage_id' => $otherStage->id,
+            'round_id' => $otherRound->id,
+            'home_team_id' => $this->teams['cska']->id,
+            'away_team_id' => $this->teams['spartak']->id,
+            'kickoff_at' => now()->subWeeks(3),
+            'status' => MatchStatus::Finished,
+            'home_goals' => 1,
+            'away_goals' => 0,
+        ]);
+
+        $make = fn (string $slug, ?string $ru = null) => Player::create([
+            'country_id' => $this->country->id, 'slug' => $slug, 'name' => $slug,
+            'name_i18n' => $ru === null ? null : ['ru' => $ru],
+        ]);
+        $sniper = $make('sniper', 'Снайпер');
+        $volume = $make('volume', 'Объёмный');
+        $oldTimer = $make('old-volume', 'Из прошлого');
+        $scoreless = $make('blank', 'Без голов');
+
+        foreach ([
+            [$recent, $sniper, 'zenit', 90, 2],
+            [$recent2, $sniper, 'zenit', 90, 1],
+            [$recent, $volume, 'zenit', 300, 4],
+            [$otherMatch, $volume, 'cska', 90, 1],
+            [$old, $oldTimer, 'zenit', 900, 12],
+            [$recent, $scoreless, 'zenit', 400, 0],
+        ] as [$match, $player, $team, $minutes, $goals]) {
+            MatchPlayerStat::create([
+                'match_id' => $match->id, 'team_id' => $this->teams[$team]->id, 'player_id' => $player->id,
+                'minutes' => $minutes, 'goals' => $goals,
+            ]);
+        }
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('widgets.leadingScorers', 2)
+                ->where('widgets.leadingScorers.0.pos', 1)
+                ->where('widgets.leadingScorers.0.player', 'Объёмный')
+                ->where('widgets.leadingScorers.0.goals', 5)
+                ->where('widgets.leadingScorers.0.team', 'Зенит')
+                ->where('widgets.leadingScorers.0.league', fn ($league) => is_string($league) && $league !== '')
+                ->where('widgets.leadingScorers.1.player', 'Снайпер')
+                ->where('widgets.leadingScorers.1.goals', 3));
     }
 
     public function test_index_row_exposes_logos_top_markets_and_preview(): void

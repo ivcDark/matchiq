@@ -25,6 +25,8 @@ class BuildMatchesIndex
 
     private const HOT_SCORERS_WIDGET_ROWS = 5;
 
+    private const LEADING_SCORERS_WIDGET_ROWS = 5;
+
     /** Порог минут за год для «Скорострелов»: около трёх полных матчей, иначе лидирует один гол за считанные минуты. */
     private const HOT_SCORERS_MIN_MINUTES = 300;
 
@@ -77,20 +79,28 @@ class BuildMatchesIndex
             widgets: $this->widgets(
                 $widgetSlug === null ? null : $active->get($widgetSlug),
                 $this->hotScorers($active->pluck('id')->all()),
+                $this->leadingScorers($active->pluck('id')->all()),
             ),
         );
     }
 
     /**
-     * Таблица считается по сыгранным матчам; бомбардиры — из событий матчей.
-     * Скорострелы (голы на минуту) — кросс-лига за год, не зависят от выбранной лиги (в правом рейле свёрнуты).
+     * Таблица считается по сыгранным матчам; бомбардиры лиги — из событий матчей.
+     * Скорострелы (минут на гол) и бомбардиры кросс-лига — за год, не зависят от выбранной лиги (в правом рейле свёрнуты).
      *
      * @param  list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>  $hotScorers
+     * @param  list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int}>  $leadingScorers
      * @return array<string, mixed>
      */
-    private function widgets(?Competition $competition, array $hotScorers): array
+    private function widgets(?Competition $competition, array $hotScorers, array $leadingScorers): array
     {
-        $empty = ['league' => null, 'standings' => [], 'scorers' => [], 'hotScorers' => $hotScorers];
+        $empty = [
+            'league' => null,
+            'standings' => [],
+            'scorers' => [],
+            'hotScorers' => $hotScorers,
+            'leadingScorers' => $leadingScorers,
+        ];
 
         if ($competition === null) {
             return $empty;
@@ -133,6 +143,7 @@ class BuildMatchesIndex
             'standings' => $standings,
             'scorers' => $scorers,
             'hotScorers' => $hotScorers,
+            'leadingScorers' => $leadingScorers,
         ];
     }
 
@@ -169,6 +180,39 @@ class BuildMatchesIndex
                 'minutes' => $row['minutes'],
                 'goals_per_90' => $row['goals_per_90'],
                 'minutes_per_goal' => $row['minutes_per_goal'],
+            ];
+        }, $rows, array_keys($rows));
+    }
+
+    /**
+     * «Бомбардиры»: кто забил больше всех за последние 12 месяцев среди всех активных лиг
+     * (сумма голов из `match_player_stats`; не Гол/90).
+     *
+     * @param  list<int>  $competitionIds
+     * @return list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int}>
+     */
+    private function leadingScorers(array $competitionIds): array
+    {
+        $locale = (string) config('matchiq.ui_locale');
+        $rows = $this->matches->leadingScorersSince(
+            $competitionIds,
+            now()->subYear(),
+            self::LEADING_SCORERS_WIDGET_ROWS,
+        );
+
+        return array_map(function (array $row, int $i) use ($locale) {
+            $league = LeaguePayload::make($row['competition']);
+
+            return [
+                'pos' => $i + 1,
+                'player' => $row['player']->localized('name', $locale),
+                'team' => $row['team']->localized('name', $locale),
+                'league' => $league['short'] ?: $league['name'],
+                'league_id' => $league['id'],
+                'country' => $league['country'],
+                'country_code' => $league['country_code'],
+                'goals' => $row['goals'],
+                'minutes' => $row['minutes'],
             ];
         }, $rows, array_keys($rows));
     }
