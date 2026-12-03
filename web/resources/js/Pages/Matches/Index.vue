@@ -1,5 +1,7 @@
 <script setup>
+import MarketMetricIcon from '@/Components/MarketMetricIcon.vue';
 import MatchOfDay from '@/Components/MatchOfDay.vue';
+import MatchPickCart from '@/Components/MatchPickCart.vue';
 import MatchProbTiles from '@/Components/MatchProbTiles.vue';
 import ModelTrustStrip from '@/Components/ModelTrustStrip.vue';
 import TeamLogo from '@/Components/TeamLogo.vue';
@@ -722,12 +724,135 @@ const openPicks = computed(() => upcomingMatches.value
 const listKey = computed(
     () => `${props.selectedLeagues.join(',')}-${selectedDateKey.value}`,
 );
+
+const user = computed(() => page.props.auth?.user ?? null);
+const isGuest = computed(() => !user.value);
+
+/** Черновик корзины с главной: тот же picks.store, immutable после save. */
+const cart = ref(null);
+const cartBusy = ref(false);
+const cartError = ref('');
+const justSaved = ref(false);
+const cartUserPick = ref(null);
+
+const hasCart = computed(() => !!cart.value || !!cartUserPick.value);
+
+function cartStorageKey(matchId) {
+    return `miq-cart-${matchId}`;
+}
+
+function canPickMatch(match) {
+    return !!match?.pick_open && !match?.user_pick && !!match?.result_outcomes;
+}
+
+function cartOutcomeIdFor(match) {
+    return cart.value?.matchId === match.id ? cart.value.outcomeId : null;
+}
+
+function setCartFromOutcome(match, outcome) {
+    if (!outcome?.id || !canPickMatch(match)) return;
+    if (
+        cart.value?.matchId
+        && cart.value.matchId !== match.id
+        && typeof sessionStorage !== 'undefined'
+    ) {
+        sessionStorage.removeItem(cartStorageKey(cart.value.matchId));
+    }
+    cart.value = {
+        matchId: match.id,
+        outcomeId: outcome.id,
+        market: outcome.market,
+        label: outcome.label,
+        prob: outcome.prob,
+        points: outcome.points,
+    };
+    cartUserPick.value = null;
+    cartError.value = '';
+    justSaved.value = false;
+}
+
+function onSelectOutcome(match, outcome) {
+    if (!canPickMatch(match)) return;
+    if (cart.value?.matchId === match.id && cart.value?.outcomeId === outcome.id) {
+        clearCart();
+        return;
+    }
+    setCartFromOutcome(match, outcome);
+}
+
+function clearCart() {
+    if (cart.value?.matchId && typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(cartStorageKey(cart.value.matchId));
+    }
+    cart.value = null;
+    cartError.value = '';
+}
+
+function placePick() {
+    if (!cart.value || cartBusy.value || isGuest.value) return;
+    const matchId = cart.value.matchId;
+    cartBusy.value = true;
+    cartError.value = '';
+    router.post(
+        route('picks.store', matchId),
+        { prediction_outcome_id: cart.value.outcomeId },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['matches', 'errors', 'flash'],
+            onSuccess: () => {
+                if (typeof sessionStorage !== 'undefined') {
+                    sessionStorage.removeItem(cartStorageKey(matchId));
+                }
+                cart.value = null;
+                const list = page.props.matches || [];
+                cartUserPick.value = list.find((m) => m.id === matchId)?.user_pick ?? null;
+                justSaved.value = true;
+                setTimeout(() => {
+                    justSaved.value = false;
+                    cartUserPick.value = null;
+                }, 4000);
+            },
+            onError: (errors) => {
+                cartError.value = errors.pick || errors.prediction_outcome_id || 'Не удалось сохранить выбор';
+            },
+            onFinish: () => {
+                cartBusy.value = false;
+            },
+        },
+    );
+}
+
+watch(
+    () => cart.value?.outcomeId,
+    (id) => {
+        if (typeof sessionStorage === 'undefined' || !cart.value?.matchId) return;
+        const key = cartStorageKey(cart.value.matchId);
+        if (id) sessionStorage.setItem(key, String(id));
+        else sessionStorage.removeItem(key);
+    },
+);
+
+onMounted(() => {
+    if (typeof sessionStorage === 'undefined') return;
+    for (const match of props.matches) {
+        if (!canPickMatch(match)) continue;
+        const saved = Number(sessionStorage.getItem(cartStorageKey(match.id)));
+        if (!saved) continue;
+        const outcome = Object.values(match.result_outcomes || {}).find((o) => o?.id === saved);
+        if (outcome) {
+            setCartFromOutcome(match, outcome);
+            break;
+        }
+    }
+});
 </script>
 
 <template>
     <Head title="Матчи" />
 
     <AppLayout>
+        <div class="miq-home-page" :class="{ 'has-cart': hasCart }">
         <section
             id="tournaments"
             ref="filterBarRoot"
@@ -1030,6 +1155,9 @@ const listKey = computed(
                         :href="matchShowHref(featured.match)"
                         :league-label="featured.leagueLabel"
                         :time="formatKickoff(featured.match.kickoff_at)"
+                        :selectable="canPickMatch(featured.match)"
+                        :cart-outcome-id="cartOutcomeIdFor(featured.match)"
+                        @select-outcome="onSelectOutcome(featured.match, $event)"
                     />
 
                     <section class="mt-3" aria-label="Матчи" :key="listKey">
@@ -1137,16 +1265,39 @@ const listKey = computed(
                                                     </div>
 
                                                     <div v-if="match.status !== 'finished'" class="miq-hm-bets">
-                                                        <MatchProbTiles :match="match" />
+                                                        <MatchProbTiles
+                                                            :match="match"
+                                                            :selectable="canPickMatch(match)"
+                                                            :cart-outcome-id="cartOutcomeIdFor(match)"
+                                                            :picked-outcome-id="match.user_pick?.outcome_id ?? null"
+                                                            @select="onSelectOutcome(match, $event)"
+                                                        />
                                                         <span
                                                             v-if="bestMarkets(match, 1).length"
                                                             class="miq-market-chip miq-market-chip--row"
                                                             :title="bestMarkets(match, 1)[0].market"
                                                         >
                                                             <span class="miq-market-label">{{ bestMarkets(match, 1)[0].label }}</span>
-                                                            <span class="miq-market-row-signal">ИИ {{ bestMarkets(match, 1)[0].prob }}%</span>
-                                                            <span class="miq-market-row-signal">
-                                                                Люди {{ bestMarkets(match, 1)[0].popular_pct != null ? `${bestMarkets(match, 1)[0].popular_pct}%` : '—' }}
+                                                            <span
+                                                                class="miq-market-row-signal"
+                                                                title="ИИ"
+                                                                aria-label="ИИ"
+                                                            >
+                                                                <MarketMetricIcon kind="ai" />
+                                                                <b class="tabular-nums">{{ bestMarkets(match, 1)[0].prob }}%</b>
+                                                            </span>
+                                                            <span
+                                                                class="miq-market-row-signal is-people"
+                                                                :class="{ 'is-empty': bestMarkets(match, 1)[0].popular_pct == null }"
+                                                                title="Люди"
+                                                                aria-label="Люди"
+                                                            >
+                                                                <MarketMetricIcon kind="people" />
+                                                                <b class="tabular-nums">{{
+                                                                    bestMarkets(match, 1)[0].popular_pct != null
+                                                                        ? `${bestMarkets(match, 1)[0].popular_pct}%`
+                                                                        : '—'
+                                                                }}</b>
                                                             </span>
                                                             <span class="miq-market-row-points">+{{ bestMarkets(match, 1)[0].points }}</span>
                                                         </span>
@@ -1412,5 +1563,17 @@ const listKey = computed(
                 Пока нет ни одной активной лиги.
             </p>
         </section>
+        </div>
+        <MatchPickCart
+            :cart="cart"
+            :user-pick="cartUserPick"
+            :pick-open="!!cart"
+            :is-guest="isGuest"
+            :busy="cartBusy"
+            :error="cartError"
+            :just-saved="justSaved"
+            @place="placePick"
+            @clear="clearCart"
+        />
     </AppLayout>
 </template>

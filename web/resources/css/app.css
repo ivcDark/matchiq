@@ -526,14 +526,14 @@
 
     .miq-form-sticks {
         @apply flex shrink-0 items-center gap-[3px];
-        min-width: calc(5 * 3px + 4 * 3px);
-        min-height: 12px;
+        min-width: calc(5 * 4px + 4 * 3px);
+        min-height: 14px;
     }
 
     .miq-form-stick {
         display: inline-block;
-        width: 3px;
-        height: 12px;
+        width: 4px;
+        height: 14px;
         border-radius: 1px;
         flex-shrink: 0;
     }
@@ -1506,7 +1506,8 @@
         color: var(--miq-pitch-deep);
     }
 
-    .miq-event-strip-ico {
+    .miq-event-strip-ico,
+    .miq-metric-ico {
         @apply h-2.5 w-2.5 shrink-0;
         color: var(--miq-pitch);
         opacity: 0.85;
@@ -1523,7 +1524,8 @@
         color: var(--miq-ink-soft);
     }
 
-    .miq-event-strip-people .miq-event-strip-ico {
+    .miq-event-strip-people .miq-event-strip-ico,
+    .miq-event-strip-people .miq-metric-ico {
         color: var(--miq-muted);
     }
 
@@ -4312,7 +4314,7 @@
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--miq-line) 80%, transparent);
     }
 
-    /* —— Главная: П1 / Х / П2 крупно, максимум — брендовым зелёным —— */
+    /* —— Главная: П1 / Х / П2 — крупнее label, меньше %; клик = корзина —— */
     .miq-prob3 {
         @apply flex items-stretch gap-0.5;
         flex-shrink: 0;
@@ -4326,13 +4328,23 @@
         color: var(--miq-ink-soft);
     }
 
+    button.miq-prob3-tile {
+        @apply cursor-pointer transition;
+    }
+
+    button.miq-prob3-tile:hover:not(.is-picked):not(.is-in-cart) {
+        border-color: color-mix(in srgb, var(--miq-pitch) 45%, var(--miq-line));
+        background: color-mix(in srgb, var(--miq-pitch) 8%, white);
+    }
+
     .miq-prob3-label {
-        @apply text-[9px] font-bold uppercase tracking-wide;
-        color: var(--miq-muted);
+        @apply text-[12px] font-extrabold uppercase tracking-wide;
+        color: var(--miq-ink-soft);
     }
 
     .miq-prob3-val {
-        @apply num-display mt-0.5 text-[15px];
+        @apply num-display mt-0.5 text-[10px] font-semibold;
+        color: var(--miq-muted);
     }
 
     .miq-prob3-tile.is-top {
@@ -4343,7 +4355,38 @@
     }
 
     .miq-prob3-tile.is-top .miq-prob3-label {
-        color: color-mix(in srgb, white 80%, transparent);
+        color: color-mix(in srgb, white 92%, transparent);
+    }
+
+    .miq-prob3-tile.is-top .miq-prob3-val {
+        color: color-mix(in srgb, white 78%, transparent);
+    }
+
+    .miq-prob3-tile.is-in-cart {
+        border-color: var(--miq-pitch);
+        background: color-mix(in srgb, var(--miq-lime) 55%, white);
+        color: var(--miq-ink);
+        box-shadow: inset 0 -2px 0 var(--miq-pitch);
+    }
+
+    .miq-prob3-tile.is-in-cart .miq-prob3-label,
+    .miq-prob3-tile.is-in-cart .miq-prob3-val {
+        color: var(--miq-ink);
+    }
+
+    .miq-prob3-tile.is-picked {
+        border-color: var(--miq-pitch);
+        background: var(--miq-pitch);
+        color: white;
+        box-shadow: inset 0 -2px 0 var(--miq-lime);
+    }
+
+    .miq-prob3-tile.is-picked .miq-prob3-label {
+        color: color-mix(in srgb, white 92%, transparent);
+    }
+
+    .miq-prob3-tile.is-picked .miq-prob3-val {
+        color: color-mix(in srgb, white 78%, transparent);
     }
 
     .miq-prob3.is-empty .miq-prob3-tile {
@@ -4357,11 +4400,11 @@
     }
 
     .miq-prob3--lg .miq-prob3-label {
-        @apply text-[10px];
+        @apply text-[14px];
     }
 
     .miq-prob3--lg .miq-prob3-val {
-        @apply mt-0.5 text-xl;
+        @apply mt-0.5 text-[11px];
     }
 
     /* —— Главная: строка матча —— */
@@ -4858,11 +4901,27 @@
     }
 
     .miq-market-signal {
-        @apply inline-flex shrink-0 items-baseline gap-1 text-[11px] font-bold tabular-nums;
+        @apply inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold tabular-nums;
     }
 
     .miq-market-signal small {
         @apply text-[8px] font-semibold uppercase tracking-wide text-miq-muted;
+    }
+
+    .miq-market-signal .miq-metric-ico {
+        @apply h-2.5 w-2.5;
+    }
+
+    .miq-market-signal.is-people {
+        color: var(--miq-ink-soft);
+    }
+
+    .miq-market-signal.is-people .miq-metric-ico {
+        color: var(--miq-muted);
+    }
+
+    .miq-market-signal.is-people.is-empty {
+        opacity: 0.75;
     }
 
     .miq-market-signal.is-points {
@@ -4876,14 +4935,36 @@
     }
 
     .miq-market-row-signal {
-        @apply shrink-0 border-l pl-1.5 text-[9px] font-semibold tabular-nums;
+        @apply inline-flex shrink-0 items-center gap-0.5 border-l pl-1.5 text-[9px] font-semibold tabular-nums;
         border-color: color-mix(in srgb, var(--miq-line) 75%, transparent);
+    }
+
+    .miq-market-row-signal .miq-metric-ico {
+        @apply h-2.5 w-2.5;
+        color: var(--miq-pitch);
+        opacity: 0.85;
+    }
+
+    .miq-market-row-signal.is-people .miq-metric-ico {
+        color: var(--miq-muted);
+    }
+
+    .miq-market-row-signal.is-people.is-empty {
+        opacity: 0.75;
+    }
+
+    .miq-market-row-signal b {
+        @apply font-bold;
     }
 
     .miq-market-row-points {
         @apply shrink-0 rounded px-1 py-0.5 text-[10px] font-extrabold tabular-nums;
         color: var(--miq-pitch-deep);
         background: color-mix(in srgb, var(--miq-lime) 46%, white);
+    }
+
+    .miq-home-page.has-cart {
+        padding-bottom: 9rem;
     }
 
     .miq-match-user-pick {
@@ -4971,7 +5052,8 @@
             @apply hidden;
         }
 
-        .miq-event-strip-ico {
+        .miq-event-strip-ico,
+        .miq-metric-ico {
             @apply h-2.5 w-2.5;
         }
 

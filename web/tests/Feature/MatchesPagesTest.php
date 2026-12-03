@@ -388,13 +388,21 @@ class MatchesPagesTest extends TestCase
             ['outcome_key' => 'under', 'label' => 'Under', 'label_i18n' => ['ru' => 'ТМ'], 'sort_order' => 2],
         ]);
         $results = MarketType::create([
-            'code' => '1x2', 'category' => MarketCategory::Results, 'name' => '1X2',
-            'period' => StatsPeriod::FullTime, 'subject' => MarketSubject::Match, 'has_line' => false, 'is_popular' => true,
+            'code' => 'result_1x2', 'category' => MarketCategory::Results, 'name' => 'Match result',
+            'name_i18n' => ['ru' => 'Исход матча'],
+            'period' => StatsPeriod::FullTime, 'subject' => MarketSubject::Match, 'has_line' => false, 'is_popular' => false,
+        ]);
+        $results->outcomes()->createMany([
+            ['outcome_key' => 'home', 'label' => 'Home', 'label_i18n' => ['ru' => 'П1'], 'sort_order' => 1],
+            ['outcome_key' => 'draw', 'label' => 'Draw', 'label_i18n' => ['ru' => 'Ничья'], 'sort_order' => 2],
+            ['outcome_key' => 'away', 'label' => 'Away', 'label_i18n' => ['ru' => 'П2'], 'sort_order' => 3],
         ]);
         $prediction->outcomes()->createMany([
             ['market_type_id' => $totals->id, 'outcome_key' => 'over', 'line' => 2.5, 'probability' => 0.67],
             ['market_type_id' => $totals->id, 'outcome_key' => 'under', 'line' => 2.5, 'probability' => 0.33],
             ['market_type_id' => $results->id, 'outcome_key' => 'home', 'line' => null, 'probability' => 0.5],
+            ['market_type_id' => $results->id, 'outcome_key' => 'draw', 'line' => null, 'probability' => 0.3],
+            ['market_type_id' => $results->id, 'outcome_key' => 'away', 'line' => null, 'probability' => 0.2],
         ]);
         MatchPreview::create([
             'match_id' => $match->id, 'match_prediction_id' => $prediction->id, 'locale' => 'ru',
@@ -413,6 +421,13 @@ class MatchesPagesTest extends TestCase
             ->has('matches.0.top_market.outcome_id')
             ->where('matches.0.user_pick', null)
             ->has('matches.0.top_markets', 2)
+            ->where('matches.0.pick_open', true)
+            ->where('matches.0.result_outcomes.home.label', 'П1')
+            ->where('matches.0.result_outcomes.home.prob', 50)
+            ->where('matches.0.result_outcomes.home.points', 50)
+            ->where('matches.0.result_outcomes.draw.label', 'Ничья')
+            ->where('matches.0.result_outcomes.away.label', 'П2')
+            ->has('matches.0.result_outcomes.home.id')
             ->where('matches.0.preview', 'Зенит дома фаворит. Спартак пропускает мало.'));
     }
 

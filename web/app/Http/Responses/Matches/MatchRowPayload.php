@@ -3,6 +3,7 @@
 namespace App\Http\Responses\Matches;
 
 use App\Domains\Matches\TeamForm;
+use App\Domains\Predictions\MarketCatalog;
 use App\Enums\MarketCategory;
 use App\Enums\MatchStatus;
 use App\Models\FootballMatch;
@@ -10,6 +11,7 @@ use App\Models\MatchPreview;
 use App\Models\Pick;
 use App\Models\PredictionOutcome;
 use App\Repositories\PickRepository;
+use App\Services\Picks\PickWindow;
 use App\Support\RatingRules;
 
 final class MatchRowPayload
@@ -39,6 +41,7 @@ final class MatchRowPayload
         $pct = static fn ($p): ?int => $p === null ? null : (int) round(((float) $p) * 100);
         $showProbs = $prediction !== null && $match->status !== MatchStatus::Finished;
         $markets = $showProbs ? self::topMarkets($prediction->outcomes, $popularity, (string) $locale) : [];
+        $resultOutcomes = $showProbs ? self::resultOutcomes($prediction->outcomes, (string) $locale) : null;
 
         return [
             'id' => $match->id,
@@ -57,10 +60,53 @@ final class MatchRowPayload
             'prob_home' => $showProbs ? $pct($prediction->p_home) : null,
             'prob_draw' => $showProbs ? $pct($prediction->p_draw) : null,
             'prob_away' => $showProbs ? $pct($prediction->p_away) : null,
+            'result_outcomes' => $resultOutcomes,
+            'pick_open' => $resultOutcomes !== null && PickWindow::isOpen($match),
             'top_market' => $markets[0] ?? null,
             'top_markets' => $markets,
             'preview' => self::previewText($preview),
             'user_pick' => MatchMarketsPayload::userPick($userPick, $prediction, (string) $locale),
+        ];
+    }
+
+    /**
+     * Исходы 1X2 текущего прогноза — для клика по П1/Х/П2 на главной (тот же picks.store).
+     *
+     * @param  iterable<PredictionOutcome>  $outcomes
+     * @return array{home: array<string, mixed>, draw: array<string, mixed>, away: array<string, mixed>}|null
+     */
+    private static function resultOutcomes(iterable $outcomes, string $locale): ?array
+    {
+        $byKey = [];
+
+        foreach ($outcomes as $outcome) {
+            $type = $outcome->marketType;
+            if ($type === null || $type->code !== MarketCatalog::RESULT) {
+                continue;
+            }
+
+            $probability = (int) round(((float) $outcome->probability) * 100);
+            $label = $type->outcomes->firstWhere('outcome_key', $outcome->outcome_key)?->localized('label', $locale)
+                ?? $outcome->outcome_key;
+
+            $byKey[$outcome->outcome_key] = [
+                'id' => $outcome->id,
+                'key' => $outcome->outcome_key,
+                'label' => $label,
+                'market' => (string) $type->localized('name', $locale),
+                'prob' => $probability,
+                'points' => RatingRules::points($probability),
+            ];
+        }
+
+        if (! isset($byKey['home'], $byKey['draw'], $byKey['away'])) {
+            return null;
+        }
+
+        return [
+            'home' => $byKey['home'],
+            'draw' => $byKey['draw'],
+            'away' => $byKey['away'],
         ];
     }
 
