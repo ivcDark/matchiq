@@ -583,7 +583,7 @@ const bestPlayerCards = computed(() => {
     return [
         { key: 'home', team: props.match?.home || 'Хозяева', tone: 'home', player: bag.home || null },
         { key: 'away', team: props.match?.away || 'Гости', tone: 'away', player: bag.away || null },
-    ].filter((card) => card.player);
+    ];
 });
 
 /** Карточки формы с активным фильтром турнира и сводкой. */
@@ -1199,7 +1199,6 @@ function loginHref() {
 
             <!-- Trends / streaks -->
             <section
-                v-if="trends?.home?.length || trends?.away?.length"
                 class="miq-panel animate-miq-fade-up"
                 aria-label="Тренды и серии"
             >
@@ -1207,7 +1206,10 @@ function loginHref() {
                     <h2 class="miq-panel-title">Тренды и серии</h2>
                     <p class="text-[11px] font-medium text-miq-muted">последние 5</p>
                 </div>
-                <div class="miq-trends-grid">
+                <div
+                    v-if="trends?.home?.length || trends?.away?.length"
+                    class="miq-trends-grid"
+                >
                     <div
                         v-for="side in [
                             { key: 'home', team: match.home, rows: trends.home || [] },
@@ -1238,11 +1240,11 @@ function loginHref() {
                         </ul>
                     </div>
                 </div>
+                <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
             <!-- Goal averages / тайм-матч / halves -->
             <section
-                v-if="goalProfile?.averages"
                 class="miq-panel animate-miq-fade-up"
                 aria-label="Голы и таймы"
             >
@@ -1251,6 +1253,7 @@ function loginHref() {
                     <p class="text-[11px] font-medium text-miq-muted">средние</p>
                 </div>
 
+                <template v-if="goalProfile?.averages">
                 <div class="miq-goalprof-avgs">
                     <div
                         v-for="side in [goalProfile.averages.home, goalProfile.averages.away]"
@@ -1329,11 +1332,12 @@ function loginHref() {
                         </dl>
                     </div>
                 </div>
+                </template>
+                <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
             <!-- Comparison last 5 — final: B (default) | C + period -->
             <section
-                v-if="activeComparison.length"
                 class="miq-panel animate-miq-fade-up"
                 style="animation-delay: 160ms"
                 aria-label="Последние 5 матчей"
@@ -1345,6 +1349,8 @@ function loginHref() {
                     </p>
                 </div>
 
+                <p v-if="!activeComparison.length" class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
+                <template v-else>
                 <div class="flex flex-col gap-2 px-3 pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     <div
                         class="inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
@@ -1510,11 +1516,11 @@ function loginHref() {
                         </div>
                     </li>
                 </ul>
+                </template>
             </section>
 
             <!-- Extra: home/away splits -->
             <section
-                v-if="activeHomeAway"
                 class="miq-panel animate-miq-fade-up"
                 aria-label="Дома и в гостях"
             >
@@ -1523,6 +1529,7 @@ function loginHref() {
                     <p class="text-[11px] text-miq-muted">средние</p>
                 </div>
 
+                <template v-if="activeHomeAway">
                 <div class="px-3 pt-2.5">
                     <div
                         class="inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
@@ -1589,18 +1596,19 @@ function loginHref() {
                         </dl>
                     </div>
                 </div>
+                </template>
+                <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
             <!-- Referee season stats -->
             <section
-                v-if="refereeStats"
                 class="miq-panel animate-miq-fade-up"
                 aria-label="Статистика судьи"
             >
                 <div class="miq-panel-head">
                     <div class="min-w-0">
                         <h2 class="miq-panel-title">Статистика судьи</h2>
-                        <p class="truncate text-xs text-miq-muted">
+                        <p v-if="refereeStats" class="truncate text-xs text-miq-muted">
                             <span class="font-semibold text-miq-ink-soft">{{ refereeStats.name }}</span>
                             <span v-if="refereeStats.place"> · {{ refereeStats.place }}</span>
                             <span v-if="refereeStats.season"> · сезон {{ refereeStats.season }}</span>
@@ -1608,6 +1616,7 @@ function loginHref() {
                     </div>
                 </div>
 
+                <template v-if="refereeStats && refereeTiles.length">
                 <div class="px-3 pt-2.5">
                     <div
                         class="inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
@@ -1658,15 +1667,17 @@ function loginHref() {
                         <p class="miq-ref-tile-value tabular-nums">{{ tile.value }}</p>
                     </div>
                 </div>
+                </template>
+                <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
             <!-- 5. Standings -->
-            <section v-if="standings.length" class="miq-panel" aria-label="Мини-таблица">
+            <section class="miq-panel" aria-label="Мини-таблица">
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Таблица</h2>
                     <p class="truncate text-xs text-miq-muted">{{ match.league_short }}</p>
                 </div>
-                <div class="overflow-x-auto">
+                <div v-if="standings.length" class="overflow-x-auto">
                     <table class="w-full min-w-[26rem] text-left text-sm">
                         <thead>
                             <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
@@ -1742,6 +1753,7 @@ function loginHref() {
                         </tbody>
                     </table>
                 </div>
+                <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
             <!-- 6. Scorers — две таблицы по командам -->
@@ -1809,7 +1821,7 @@ function loginHref() {
                                     </tr>
                                     <tr v-if="table.rows.length === 0">
                                         <td colspan="5" class="miq-scorers-empty">
-                                            Нет данных
+                                            Нет данных — нужно догрузить
                                         </td>
                                     </tr>
                                 </tbody>
@@ -1821,7 +1833,6 @@ function loginHref() {
 
             <!-- Лучшие игроки — по одному на команду -->
             <section
-                v-if="bestPlayerCards.length"
                 class="miq-panel"
                 aria-label="Лучшие игроки"
             >
@@ -1842,6 +1853,7 @@ function loginHref() {
                         >
                             {{ card.team }}
                         </p>
+                        <template v-if="card.player">
                         <div class="miq-best-body">
                             <PlayerAvatar
                                 :photo-url="card.player.photo_url"
@@ -1899,13 +1911,14 @@ function loginHref() {
                                 <dd class="tabular-nums">{{ card.player.stats?.yellow ?? '—' }}</dd>
                             </div>
                         </dl>
+                        </template>
+                        <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
                     </article>
                 </div>
             </section>
 
             <!-- 7. Absences -->
             <section
-                v-if="absences?.home?.length || absences?.away?.length"
                 class="miq-panel"
                 aria-label="Потери"
             >
@@ -1942,17 +1955,25 @@ function loginHref() {
                                 </span>
                             </li>
                         </ul>
-                        <p v-else class="text-sm text-miq-muted">Без известных потерь</p>
+                        <p v-else class="text-sm text-miq-muted">Нет данных — нужно догрузить</p>
                     </div>
                 </div>
             </section>
 
             <!-- 8. Goal minutes — забитые + пропущенные, общая шкала -->
             <section
-                v-if="goalMinutesScored.length || goalMinutesConceded.length"
                 class="miq-panel"
                 aria-label="Голы по минутам"
             >
+                <div class="miq-panel-head">
+                    <h2 class="miq-panel-title">Голы по минутам</h2>
+                    <p class="text-xs text-miq-muted">интервалы 15′</p>
+                </div>
+                <p
+                    v-if="!goalMinutesScored.length && !goalMinutesConceded.length"
+                    class="miq-block-empty"
+                ><strong>Нет данных</strong> — нужно догрузить</p>
+                <template v-else>
                 <div class="miq-compare-legend px-3.5 pt-3">
                     <span class="miq-compare-legend-item">
                         <span class="miq-compare-legend-swatch is-team-home" aria-hidden="true" />
@@ -2078,10 +2099,20 @@ function loginHref() {
                         {{ concededPeakSummary }}
                     </p>
                 </div>
+                </template>
             </section>
 
             <!-- 9. Form blocks — 5 карточек -->
             <section class="space-y-3.5" aria-label="Форма">
+                <div
+                    v-if="!formBlockViews.length"
+                    class="miq-panel"
+                >
+                    <div class="miq-panel-head">
+                        <h2 class="miq-panel-title">Форма</h2>
+                    </div>
+                    <p class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
+                </div>
                 <article
                     v-for="view in formBlockViews"
                     :key="view.block.id"

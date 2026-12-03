@@ -550,6 +550,15 @@
         background: #dc2626;
     }
 
+    /* Пустой блок статистики — явный пробел в данных */
+    .miq-block-empty {
+        @apply px-3.5 py-4 text-center text-sm text-miq-muted;
+    }
+
+    .miq-block-empty strong {
+        @apply font-semibold text-miq-ink-soft;
+    }
+
     /* Факты под AI */
     .miq-insight-list {
         @apply space-y-1.5 px-3.5 py-3;
