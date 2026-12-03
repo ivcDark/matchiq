@@ -80,8 +80,10 @@ function onSelect(tile, event) {
             @click="onSelect(t, $event)"
         >
             <span class="miq-prob3-label">{{ t.label }}</span>
-            <span class="miq-prob3-val">{{ known ? `${t.value}%` : '—' }}</span>
-            <span v-if="known && t.points != null" class="miq-prob3-pts">+{{ t.points }}</span>
+            <span class="miq-prob3-meta">
+                <span class="miq-prob3-val">{{ known ? `${t.value}%` : '—' }}</span>
+                <span v-if="known && t.points != null" class="miq-prob3-pts">+{{ t.points }}</span>
+            </span>
         </component>
     </div>
 </template>

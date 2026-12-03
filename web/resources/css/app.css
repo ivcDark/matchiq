@@ -4316,13 +4316,13 @@
 
     /* —— Главная: П1 / Х / П2 — крупнее label, меньше %; клик = корзина —— */
     .miq-prob3 {
-        @apply flex items-stretch gap-0.5;
+        @apply flex items-stretch gap-1;
         flex-shrink: 0;
     }
 
     .miq-prob3-tile {
-        @apply inline-flex flex-col items-center justify-center rounded-md border px-1.5 py-0.5 leading-none;
-        min-width: 2.875rem;
+        @apply inline-flex flex-col items-center justify-center rounded-md border px-2 py-0.5 leading-none;
+        min-width: 3.35rem;
         border-color: color-mix(in srgb, var(--miq-line) 80%, transparent);
         background: color-mix(in srgb, var(--miq-mist-deep) 45%, white);
         color: var(--miq-ink-soft);
@@ -4342,13 +4342,17 @@
         color: var(--miq-ink-soft);
     }
 
+    .miq-prob3-meta {
+        @apply mt-0.5 inline-flex items-baseline gap-1;
+    }
+
     .miq-prob3-val {
-        @apply num-display mt-0.5 text-[10px] font-semibold;
+        @apply num-display text-[10px] font-semibold;
         color: var(--miq-muted);
     }
 
     .miq-prob3-pts {
-        @apply mt-0.5 text-[9px] font-extrabold tabular-nums leading-none;
+        @apply text-[9px] font-extrabold tabular-nums leading-none;
         color: var(--miq-pitch-deep);
     }
 
@@ -4412,8 +4416,8 @@
     }
 
     .miq-prob3--lg .miq-prob3-tile {
-        @apply flex-1 px-2.5 py-1.5;
-        min-width: 3.75rem;
+        @apply flex-1 px-3 py-1.5;
+        min-width: 4.5rem;
     }
 
     .miq-prob3--lg .miq-prob3-label {
@@ -4421,11 +4425,11 @@
     }
 
     .miq-prob3--lg .miq-prob3-val {
-        @apply mt-0.5 text-[11px];
+        @apply text-[11px];
     }
 
     .miq-prob3--lg .miq-prob3-pts {
-        @apply mt-1 text-[11px];
+        @apply text-[11px];
     }
 
     /* —— Главная: строка матча —— */
