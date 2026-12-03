@@ -88,8 +88,8 @@ class BuildMatchesIndex
      * Таблица считается по сыгранным матчам; бомбардиры лиги — из событий матчей.
      * Скорострелы (минут на гол) и бомбардиры кросс-лига — за год, не зависят от выбранной лиги (в правом рейле свёрнуты).
      *
-     * @param  list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>  $hotScorers
-     * @param  list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int}>  $leadingScorers
+     * @param  list<array{pos: int, player: string, team: string, team_id: int, league: string, league_id: string, tournament_id: int, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>  $hotScorers
+     * @param  list<array{pos: int, player: string, team: string, team_id: int, league: string, league_id: string, tournament_id: int, country: string, country_code: ?string, goals: int, minutes: int}>  $leadingScorers
      * @return array<string, mixed>
      */
     private function widgets(?Competition $competition, array $hotScorers, array $leadingScorers): array
@@ -153,7 +153,7 @@ class BuildMatchesIndex
      * Ранжирование — по goals/minutes; в UI колонка «Мин/Г» = minutes_per_goal.
      *
      * @param  list<int>  $competitionIds
-     * @return list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>
+     * @return list<array{pos: int, player: string, team: string, team_id: int, league: string, league_id: string, tournament_id: int, country: string, country_code: ?string, goals: int, minutes: int, goals_per_90: float, minutes_per_goal: int}>
      */
     private function hotScorers(array $competitionIds): array
     {
@@ -172,8 +172,10 @@ class BuildMatchesIndex
                 'pos' => $i + 1,
                 'player' => $row['player']->localized('name', $locale),
                 'team' => $row['team']->localized('name', $locale),
+                'team_id' => $row['team']->id,
                 'league' => $league['short'] ?: $league['name'],
                 'league_id' => $league['id'],
+                'tournament_id' => $league['tournament_id'],
                 'country' => $league['country'],
                 'country_code' => $league['country_code'],
                 'goals' => $row['goals'],
@@ -189,7 +191,7 @@ class BuildMatchesIndex
      * (сумма голов из `match_player_stats`; не Гол/90).
      *
      * @param  list<int>  $competitionIds
-     * @return list<array{pos: int, player: string, team: string, league: string, country: string, country_code: ?string, goals: int, minutes: int}>
+     * @return list<array{pos: int, player: string, team: string, team_id: int, league: string, league_id: string, tournament_id: int, country: string, country_code: ?string, goals: int, minutes: int}>
      */
     private function leadingScorers(array $competitionIds): array
     {
@@ -207,8 +209,10 @@ class BuildMatchesIndex
                 'pos' => $i + 1,
                 'player' => $row['player']->localized('name', $locale),
                 'team' => $row['team']->localized('name', $locale),
+                'team_id' => $row['team']->id,
                 'league' => $league['short'] ?: $league['name'],
                 'league_id' => $league['id'],
+                'tournament_id' => $league['tournament_id'],
                 'country' => $league['country'],
                 'country_code' => $league['country_code'],
                 'goals' => $row['goals'],

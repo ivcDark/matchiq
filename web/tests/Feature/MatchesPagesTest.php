@@ -359,6 +359,8 @@ class MatchesPagesTest extends TestCase
                 ->where('widgets.hotScorers.0.pos', 1)
                 ->where('widgets.hotScorers.0.player', 'М. Глушенков')
                 ->where('widgets.hotScorers.0.team', 'Зенит')
+                ->where('widgets.hotScorers.0.team_id', $this->teams['zenit']->id)
+                ->where('widgets.hotScorers.0.tournament_id', $this->competition->id)
                 ->where('widgets.hotScorers.0.league', fn ($league) => is_string($league) && $league !== '')
                 ->where('widgets.hotScorers.0.goals', 3)
                 ->where('widgets.hotScorers.0.minutes', 330)
@@ -428,6 +430,8 @@ class MatchesPagesTest extends TestCase
                 ->where('widgets.leadingScorers.0.player', 'Объёмный')
                 ->where('widgets.leadingScorers.0.goals', 5)
                 ->where('widgets.leadingScorers.0.team', 'Зенит')
+                ->where('widgets.leadingScorers.0.team_id', $this->teams['zenit']->id)
+                ->where('widgets.leadingScorers.0.tournament_id', $this->competition->id)
                 ->where('widgets.leadingScorers.0.league', fn ($league) => is_string($league) && $league !== '')
                 ->where('widgets.leadingScorers.1.player', 'Снайпер')
                 ->where('widgets.leadingScorers.1.goals', 3));

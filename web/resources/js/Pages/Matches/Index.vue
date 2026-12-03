@@ -1460,7 +1460,7 @@ onMounted(() => {
                             <table class="w-full min-w-[16rem] text-left text-sm">
                                 <thead>
                                     <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
-                                        <th class="px-3 py-2 font-semibold">#</th>
+                                        <th class="w-10 px-3 py-2 font-semibold">#</th>
                                         <th class="px-1 py-2 font-semibold">Команда</th>
                                         <th class="px-2 py-2 text-right font-semibold">И</th>
                                         <th class="px-2 py-2 text-right font-semibold">РМ</th>
@@ -1478,7 +1478,7 @@ onMounted(() => {
                                         :key="row.pos"
                                         class="border-b border-miq-line/40 last:border-0"
                                     >
-                                        <td class="px-3 py-2">
+                                        <td class="w-10 px-3 py-2">
                                             <span
                                                 class="miq-rank"
                                                 :class="{ 'is-top': row.pos <= 3 }"
@@ -1551,7 +1551,7 @@ onMounted(() => {
                             <table class="w-full min-w-[18rem] text-left text-sm">
                                 <thead>
                                     <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
-                                        <th class="px-3 py-2 font-semibold">#</th>
+                                        <th class="w-10 px-3 py-2 font-semibold">#</th>
                                         <th class="px-1 py-2 font-semibold">Игрок</th>
                                         <th class="px-2 py-2 text-right font-semibold" title="Голы">Г</th>
                                         <th class="px-2 py-2 text-right font-semibold" title="Минуты">Мин</th>
@@ -1564,7 +1564,7 @@ onMounted(() => {
                                         :key="row.pos"
                                         class="border-b border-miq-line/40 last:border-0"
                                     >
-                                        <td class="px-3 py-2 align-middle">
+                                        <td class="w-10 px-3 py-2 align-middle">
                                             <span
                                                 class="miq-rank"
                                                 :class="{ 'is-top': row.pos <= 3 }"
@@ -1577,13 +1577,35 @@ onMounted(() => {
                                                 {{ row.player }}
                                             </p>
                                             <p class="miq-inline-league mt-0.5 truncate text-[11px] text-miq-muted">
-                                                <span class="truncate">{{ row.team }} ·</span>
-                                                <CountryFlag
-                                                    :league="row.league_id || row.league"
-                                                    :country="row.country"
-                                                    :code="row.country_code"
-                                                />
-                                                <span class="truncate">{{ row.league }}</span>
+                                                <Link
+                                                    v-if="row.team_id"
+                                                    :href="route('clubs.show', row.team_id)"
+                                                    class="truncate hover:text-miq-pitch hover:underline"
+                                                    :title="`${row.team} — страница клуба`"
+                                                >{{ row.team }}</Link>
+                                                <span v-else class="truncate">{{ row.team }}</span>
+                                                <span aria-hidden="true">·</span>
+                                                <Link
+                                                    v-if="row.tournament_id"
+                                                    :href="route('tournaments.show', row.tournament_id)"
+                                                    class="miq-inline-league min-w-0 truncate hover:text-miq-pitch hover:underline"
+                                                    :title="`${row.league} — страница турнира`"
+                                                >
+                                                    <CountryFlag
+                                                        :league="row.league_id || row.league"
+                                                        :country="row.country"
+                                                        :code="row.country_code"
+                                                    />
+                                                    <span class="truncate">{{ row.league }}</span>
+                                                </Link>
+                                                <template v-else>
+                                                    <CountryFlag
+                                                        :league="row.league_id || row.league"
+                                                        :country="row.country"
+                                                        :code="row.country_code"
+                                                    />
+                                                    <span class="truncate">{{ row.league }}</span>
+                                                </template>
                                             </p>
                                         </td>
                                         <td class="px-2 py-2 text-right tabular-nums text-miq-ink">
@@ -1610,12 +1632,12 @@ onMounted(() => {
                             <h2 class="miq-panel-title">Бомбардиры</h2>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full min-w-[16rem] text-left text-sm">
+                            <table class="w-full min-w-[18rem] text-left text-sm">
                                 <thead>
                                     <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
-                                        <th class="px-3 py-2 font-semibold">#</th>
+                                        <th class="w-10 px-3 py-2 font-semibold">#</th>
                                         <th class="px-1 py-2 font-semibold">Игрок</th>
-                                        <th class="px-3 py-2 text-right font-semibold" title="Голы">Г</th>
+                                        <th class="w-12 px-3 py-2 text-right font-semibold" title="Голы">Г</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1624,7 +1646,7 @@ onMounted(() => {
                                         :key="row.pos"
                                         class="border-b border-miq-line/40 last:border-0"
                                     >
-                                        <td class="px-3 py-2 align-middle">
+                                        <td class="w-10 px-3 py-2 align-middle">
                                             <span
                                                 class="miq-rank"
                                                 :class="{ 'is-top': row.pos <= 3 }"
@@ -1637,16 +1659,38 @@ onMounted(() => {
                                                 {{ row.player }}
                                             </p>
                                             <p class="miq-inline-league mt-0.5 truncate text-[11px] text-miq-muted">
-                                                <span class="truncate">{{ row.team }} ·</span>
-                                                <CountryFlag
-                                                    :league="row.league_id || row.league"
-                                                    :country="row.country"
-                                                    :code="row.country_code"
-                                                />
-                                                <span class="truncate">{{ row.league }}</span>
+                                                <Link
+                                                    v-if="row.team_id"
+                                                    :href="route('clubs.show', row.team_id)"
+                                                    class="truncate hover:text-miq-pitch hover:underline"
+                                                    :title="`${row.team} — страница клуба`"
+                                                >{{ row.team }}</Link>
+                                                <span v-else class="truncate">{{ row.team }}</span>
+                                                <span aria-hidden="true">·</span>
+                                                <Link
+                                                    v-if="row.tournament_id"
+                                                    :href="route('tournaments.show', row.tournament_id)"
+                                                    class="miq-inline-league min-w-0 truncate hover:text-miq-pitch hover:underline"
+                                                    :title="`${row.league} — страница турнира`"
+                                                >
+                                                    <CountryFlag
+                                                        :league="row.league_id || row.league"
+                                                        :country="row.country"
+                                                        :code="row.country_code"
+                                                    />
+                                                    <span class="truncate">{{ row.league }}</span>
+                                                </Link>
+                                                <template v-else>
+                                                    <CountryFlag
+                                                        :league="row.league_id || row.league"
+                                                        :country="row.country"
+                                                        :code="row.country_code"
+                                                    />
+                                                    <span class="truncate">{{ row.league }}</span>
+                                                </template>
                                             </p>
                                         </td>
-                                        <td class="px-3 py-2 text-right font-semibold tabular-nums text-miq-pitch-deep">
+                                        <td class="w-12 px-3 py-2 text-right font-semibold tabular-nums text-miq-pitch-deep">
                                             {{ row.goals }}
                                         </td>
                                     </tr>
