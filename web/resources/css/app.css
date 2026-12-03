@@ -1361,6 +1361,11 @@
         @apply mt-1.5 space-y-2 px-2 pb-2 sm:px-2.5 sm:pb-2.5;
     }
 
+    /* На «Все» группы типов — отдельные компактные блоки */
+    .miq-events-list:has(.miq-market-group.is-sectioned) {
+        @apply space-y-2.5 sm:space-y-3;
+    }
+
     .miq-market-cats {
         @apply flex max-w-full gap-1 overflow-x-auto pb-0.5;
         -webkit-overflow-scrolling: touch;
@@ -1395,8 +1400,20 @@
         @apply space-y-1.5;
     }
 
+    .miq-market-group.is-sectioned {
+        @apply space-y-1.5 rounded-md border p-1.5 sm:p-2;
+        border-color: color-mix(in srgb, var(--miq-line) 88%, transparent);
+        background: color-mix(in srgb, white 78%, var(--miq-mist));
+    }
+
     .miq-market-group-title {
         @apply mb-0.5 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-miq-muted;
+    }
+
+    .miq-market-group.is-sectioned .miq-market-group-title {
+        @apply mb-1 gap-2 border-b pb-1 text-[11px] font-extrabold tracking-[0.1em];
+        color: var(--miq-ink);
+        border-color: color-mix(in srgb, var(--miq-line) 75%, transparent);
     }
 
     .miq-market-group-count {
@@ -1405,8 +1422,19 @@
         color: var(--miq-ink-soft);
     }
 
+    .miq-market-group.is-sectioned .miq-market-group-count {
+        background: color-mix(in srgb, var(--miq-pitch) 12%, white);
+        color: var(--miq-pitch-deep);
+        border: 1px solid color-mix(in srgb, var(--miq-pitch) 22%, var(--miq-line));
+    }
+
     .miq-market-block {
         @apply space-y-px;
+    }
+
+    .miq-market-group.is-sectioned .miq-market-block + .miq-market-block {
+        @apply mt-1.5 pt-1.5;
+        border-top: 1px solid color-mix(in srgb, var(--miq-line) 55%, transparent);
     }
 
     .miq-market-block.has-pick .miq-market-name {
