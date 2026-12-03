@@ -1299,13 +1299,49 @@ function loginHref() {
                                             class="miq-event-strip-badge is-cart"
                                         >выбран</span>
 
-                                        <span class="miq-event-strip-signals" aria-hidden="true">
-                                            <span class="miq-event-strip-ai tabular-nums">{{ outcome.prob }}%</span>
+                                        <span class="miq-event-strip-signals">
                                             <span
-                                                class="miq-event-strip-people tabular-nums"
+                                                class="miq-event-strip-ai"
+                                                title="ИИ"
+                                                aria-label="ИИ"
+                                            >
+                                                <svg
+                                                    class="miq-event-strip-ico"
+                                                    viewBox="0 0 16 16"
+                                                    fill="none"
+                                                    aria-hidden="true"
+                                                >
+                                                    <path
+                                                        d="M8 1.5l.9 2.7L11.6 5l-2.7.9L8 8.6l-.9-2.7L4.4 5l2.7-.8L8 1.5zM12.5 8.2l.55 1.65L14.7 10.4l-1.65.55-.55 1.65-.55-1.65-1.65-.55 1.65-.55.55-1.65zM3.8 9.4l.45 1.35L5.6 11.2l-1.35.45-.45 1.35-.45-1.35L2 11.2l1.35-.45.45-1.35z"
+                                                        fill="currentColor"
+                                                    />
+                                                </svg>
+                                                <b class="tabular-nums">{{ outcome.prob }}%</b>
+                                            </span>
+                                            <span
+                                                class="miq-event-strip-people"
                                                 :class="{ 'is-empty': outcome.popular_pct == null }"
-                                            >{{ peopleLabel(outcome) }}</span>
-                                            <span class="miq-event-strip-points tabular-nums">+{{ outcome.points }}</span>
+                                                title="Люди"
+                                                aria-label="Люди"
+                                            >
+                                                <svg
+                                                    class="miq-event-strip-ico"
+                                                    viewBox="0 0 16 16"
+                                                    fill="none"
+                                                    aria-hidden="true"
+                                                >
+                                                    <path
+                                                        d="M5.5 7.2a2.1 2.1 0 1 0 0-4.2 2.1 2.1 0 0 0 0 4.2zM10.8 7.6a1.85 1.85 0 1 0 0-3.7 1.85 1.85 0 0 0 0 3.7zM2.2 13.2c0-1.85 1.55-3.05 3.3-3.05s3.3 1.2 3.3 3.05v.3H2.2v-.3zM9.2 13.2c.15-1.15.8-2.05 1.75-2.5.45-.2.95-.3 1.45-.3 1.4 0 2.4.9 2.4 2.5v.3H9.2v-.3z"
+                                                        fill="currentColor"
+                                                    />
+                                                </svg>
+                                                <b class="tabular-nums">{{ peopleLabel(outcome) }}</b>
+                                            </span>
+                                            <span
+                                                class="miq-event-strip-points tabular-nums"
+                                                title="Очки"
+                                                aria-label="Очки"
+                                            >+{{ outcome.points }}</span>
                                         </span>
                                     </button>
                                 </li>

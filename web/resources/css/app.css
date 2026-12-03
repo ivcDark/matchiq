@@ -1500,16 +1500,31 @@
         @apply ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5;
     }
 
-    .miq-event-strip-ai {
-        @apply text-[11px] font-bold leading-none text-miq-ink-soft sm:text-[12px];
+    .miq-event-strip-ai,
+    .miq-event-strip-people {
+        @apply inline-flex items-center gap-0.5 leading-none;
     }
 
-    .miq-event-strip-people {
-        @apply text-[10px] font-semibold leading-none text-miq-muted sm:text-[11px];
+    .miq-event-strip-ico {
+        @apply h-3 w-3 shrink-0;
+        color: var(--miq-muted);
+        opacity: 0.9;
+    }
+
+    .miq-event-strip-ai b {
+        @apply text-[11px] font-bold text-miq-ink-soft sm:text-[12px];
+    }
+
+    .miq-event-strip-people b {
+        @apply text-[10px] font-semibold text-miq-muted sm:text-[11px];
     }
 
     .miq-event-strip-people.is-empty {
-        @apply font-medium opacity-70;
+        opacity: 0.72;
+    }
+
+    .miq-event-strip-people.is-empty b {
+        @apply font-medium;
     }
 
     .miq-event-strip-points {
@@ -4938,12 +4953,16 @@
             @apply text-[10px];
         }
 
-        .miq-event-strip-ai {
+        .miq-event-strip-ai b {
             @apply text-[10px];
         }
 
         .miq-event-strip-people {
             @apply hidden;
+        }
+
+        .miq-event-strip-ico {
+            @apply h-2.5 w-2.5;
         }
 
         .miq-event-strip-points {
