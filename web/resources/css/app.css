@@ -1421,13 +1421,31 @@
         @apply text-[9px] font-bold uppercase tracking-[0.1em] text-miq-muted sm:text-[10px];
     }
 
+    /* Исходы одного рынка — в одну строку, как у БК */
     .miq-event-strips {
-        @apply space-y-0.5;
+        @apply grid gap-0.5;
+        grid-template-columns: 1fr;
+    }
+
+    .miq-event-strips.is-binary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .miq-event-strips.is-triple {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .miq-event-strips.is-multi {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .miq-event-strips > li {
+        @apply min-w-0;
     }
 
     .miq-event-strip {
-        @apply relative flex w-full items-center gap-2 overflow-hidden rounded border px-2 py-1.5 text-left transition sm:gap-3 sm:px-2.5;
-        min-height: 2.35rem;
+        @apply relative flex h-full w-full flex-col items-stretch gap-1 overflow-hidden rounded border px-1.5 py-1.5 text-left transition sm:gap-1.5 sm:px-2;
+        min-height: 2.75rem;
         border-color: color-mix(in srgb, var(--miq-line) 85%, transparent);
         background: color-mix(in srgb, white 92%, var(--miq-mist));
         color: var(--miq-ink);
@@ -1465,15 +1483,15 @@
     }
 
     .miq-event-strip-main {
-        @apply flex min-w-0 flex-1 items-center gap-1.5;
+        @apply flex min-w-0 items-center justify-between gap-1;
     }
 
     .miq-event-strip-name {
-        @apply truncate text-[12px] font-bold leading-tight text-miq-ink sm:text-[13px];
+        @apply truncate text-[11px] font-bold leading-tight text-miq-ink sm:text-[12px];
     }
 
     .miq-event-strip-badge {
-        @apply shrink-0 rounded px-1 py-px text-[8px] font-bold uppercase tracking-wide;
+        @apply shrink-0 rounded px-1 py-px text-[7px] font-bold uppercase tracking-wide;
         color: var(--miq-pitch-deep);
         background: color-mix(in srgb, var(--miq-pitch) 14%, white);
     }
@@ -1484,19 +1502,19 @@
     }
 
     .miq-event-strip-signals {
-        @apply flex shrink-0 items-center gap-1.5 sm:gap-2.5;
+        @apply flex items-end justify-between gap-1;
     }
 
     .miq-event-strip-signal {
-        @apply inline-flex min-w-[2.6rem] flex-col items-end leading-none sm:min-w-[2.9rem];
+        @apply inline-flex min-w-0 flex-col items-start leading-none;
     }
 
     .miq-event-strip-signal small {
-        @apply text-[8px] font-semibold uppercase tracking-wide text-miq-muted;
+        @apply text-[7px] font-semibold uppercase tracking-wide text-miq-muted sm:text-[8px];
     }
 
     .miq-event-strip-signal b {
-        @apply mt-0.5 text-[12px] font-bold text-miq-ink-soft sm:text-[13px];
+        @apply mt-0.5 text-[11px] font-bold text-miq-ink-soft sm:text-[12px];
     }
 
     .miq-event-strip-signal b.is-empty {
@@ -1504,7 +1522,7 @@
     }
 
     .miq-event-strip-points {
-        @apply shrink-0 rounded px-1.5 py-1 text-[11px] font-extrabold leading-none sm:text-xs;
+        @apply shrink-0 rounded px-1 py-0.5 text-[10px] font-extrabold leading-none sm:px-1.5 sm:text-[11px];
         color: var(--miq-pitch-deep);
         background: color-mix(in srgb, var(--miq-lime) 46%, white);
     }
@@ -4927,24 +4945,26 @@
     }
 
     @media (max-width: 420px) {
+        .miq-event-strips.is-triple,
+        .miq-event-strips.is-binary {
+            grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+        }
+
         .miq-event-strip {
-            @apply gap-1.5 px-1.5;
+            @apply gap-1 px-1 py-1.5;
+            min-height: 2.5rem;
         }
 
         .miq-event-strip-name {
-            @apply text-[11px];
-        }
-
-        .miq-event-strip-signal {
-            @apply min-w-[2.2rem];
+            @apply text-[10px];
         }
 
         .miq-event-strip-signal b {
-            @apply text-[11px];
+            @apply text-[10px];
         }
 
         .miq-event-strip-points {
-            @apply px-1 text-[10px];
+            @apply px-1 text-[9px];
         }
 
         .miq-market-chip--signals {

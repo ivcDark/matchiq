@@ -1256,6 +1256,11 @@ function loginHref() {
 
                             <ul
                                 class="miq-event-strips"
+                                :class="{
+                                    'is-binary': (market.outcomes || []).length === 2,
+                                    'is-triple': (market.outcomes || []).length === 3,
+                                    'is-multi': (market.outcomes || []).length > 3,
+                                }"
                                 role="list"
                                 :aria-label="market.name"
                             >
@@ -1293,11 +1298,11 @@ function loginHref() {
                                             <span
                                                 v-else-if="isPicked(outcome.id)"
                                                 class="miq-event-strip-badge"
-                                            >ваш прогноз</span>
+                                            >ваш</span>
                                             <span
                                                 v-else-if="isInCart(outcome.id)"
                                                 class="miq-event-strip-badge is-cart"
-                                            >в прогнозе</span>
+                                            >выбран</span>
                                         </span>
 
                                         <span class="miq-event-strip-signals">
