@@ -18,17 +18,24 @@ const emit = defineEmits(['select']);
 const known = computed(() => hasResultProbs(props.match));
 const topKey = computed(() => resultProbMaxKey(props.match));
 
+/** Очки рейтинга: с бэка (result_outcomes) или 100 − %. */
+function tilePoints(prob, outcome) {
+    if (typeof outcome?.points === 'number') return outcome.points;
+    if (typeof prob !== 'number') return null;
+    return Math.round(100 * (1 - Math.min(100, Math.max(0, prob)) / 100));
+}
+
 const tiles = computed(() => {
     const outcomes = props.match?.result_outcomes || {};
     return [
         { key: 'home', label: 'П1', value: props.match.prob_home, outcome: outcomes.home || null },
         { key: 'draw', label: 'Х', value: props.match.prob_draw, outcome: outcomes.draw || null },
         { key: 'away', label: 'П2', value: props.match.prob_away, outcome: outcomes.away || null },
-    ];
+    ].map((t) => ({ ...t, points: tilePoints(t.value, t.outcome) }));
 });
 
 const ariaLabel = computed(() => (known.value
-    ? `П1 ${props.match.prob_home}% · Х ${props.match.prob_draw}% · П2 ${props.match.prob_away}%`
+    ? tiles.value.map((t) => `${t.label} ${t.value}% +${t.points}`).join(' · ')
     : 'Прогноз появится позже'));
 
 function tileCanSelect(tile) {
@@ -68,12 +75,13 @@ function onSelect(tile, event) {
                 ? (cartOutcomeId === t.outcome.id || pickedOutcomeId === t.outcome.id)
                 : undefined"
             :aria-label="known
-                ? `${t.label} ${t.value}%${tileCanSelect(t) ? ', выбрать исход' : ''}`
+                ? `${t.label} ${t.value}%, +${t.points}${tileCanSelect(t) ? ', выбрать исход' : ''}`
                 : t.label"
             @click="onSelect(t, $event)"
         >
             <span class="miq-prob3-label">{{ t.label }}</span>
             <span class="miq-prob3-val">{{ known ? `${t.value}%` : '—' }}</span>
+            <span v-if="known && t.points != null" class="miq-prob3-pts">+{{ t.points }}</span>
         </component>
     </div>
 </template>

@@ -4347,6 +4347,11 @@
         color: var(--miq-muted);
     }
 
+    .miq-prob3-pts {
+        @apply mt-0.5 text-[9px] font-extrabold tabular-nums leading-none;
+        color: var(--miq-pitch-deep);
+    }
+
     .miq-prob3-tile.is-top {
         border-color: var(--miq-pitch);
         background: var(--miq-pitch);
@@ -4362,6 +4367,10 @@
         color: color-mix(in srgb, white 78%, transparent);
     }
 
+    .miq-prob3-tile.is-top .miq-prob3-pts {
+        color: var(--miq-lime);
+    }
+
     .miq-prob3-tile.is-in-cart {
         border-color: var(--miq-pitch);
         background: color-mix(in srgb, var(--miq-lime) 55%, white);
@@ -4372,6 +4381,10 @@
     .miq-prob3-tile.is-in-cart .miq-prob3-label,
     .miq-prob3-tile.is-in-cart .miq-prob3-val {
         color: var(--miq-ink);
+    }
+
+    .miq-prob3-tile.is-in-cart .miq-prob3-pts {
+        color: var(--miq-pitch-deep);
     }
 
     .miq-prob3-tile.is-picked {
@@ -4387,6 +4400,10 @@
 
     .miq-prob3-tile.is-picked .miq-prob3-val {
         color: color-mix(in srgb, white 78%, transparent);
+    }
+
+    .miq-prob3-tile.is-picked .miq-prob3-pts {
+        color: var(--miq-lime);
     }
 
     .miq-prob3.is-empty .miq-prob3-tile {
@@ -4405,6 +4422,10 @@
 
     .miq-prob3--lg .miq-prob3-val {
         @apply mt-0.5 text-[11px];
+    }
+
+    .miq-prob3--lg .miq-prob3-pts {
+        @apply mt-1 text-[11px];
     }
 
     /* —— Главная: строка матча —— */

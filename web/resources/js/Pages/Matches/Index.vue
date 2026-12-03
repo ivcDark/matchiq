@@ -1,5 +1,4 @@
 <script setup>
-import MarketMetricIcon from '@/Components/MarketMetricIcon.vue';
 import MatchOfDay from '@/Components/MatchOfDay.vue';
 import MatchPickCart from '@/Components/MatchPickCart.vue';
 import MatchProbTiles from '@/Components/MatchProbTiles.vue';
@@ -7,7 +6,7 @@ import ModelTrustStrip from '@/Components/ModelTrustStrip.vue';
 import TeamLogo from '@/Components/TeamLogo.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { DEFAULT_APP_TIMEZONE, dateKeyInZone, formatInZone } from '@/lib/appTime';
-import { bestMarkets, firstSentence, hasResultProbs, maxResultProb } from '@/lib/matchProbs';
+import { firstSentence, hasResultProbs, maxResultProb } from '@/lib/matchProbs';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -1272,35 +1271,6 @@ onMounted(() => {
                                                             :picked-outcome-id="match.user_pick?.outcome_id ?? null"
                                                             @select="onSelectOutcome(match, $event)"
                                                         />
-                                                        <span
-                                                            v-if="bestMarkets(match, 1).length"
-                                                            class="miq-market-chip miq-market-chip--row"
-                                                            :title="bestMarkets(match, 1)[0].market"
-                                                        >
-                                                            <span class="miq-market-label">{{ bestMarkets(match, 1)[0].label }}</span>
-                                                            <span
-                                                                class="miq-market-row-signal"
-                                                                title="ИИ"
-                                                                aria-label="ИИ"
-                                                            >
-                                                                <MarketMetricIcon kind="ai" />
-                                                                <b class="tabular-nums">{{ bestMarkets(match, 1)[0].prob }}%</b>
-                                                            </span>
-                                                            <span
-                                                                class="miq-market-row-signal is-people"
-                                                                :class="{ 'is-empty': bestMarkets(match, 1)[0].popular_pct == null }"
-                                                                title="Люди"
-                                                                aria-label="Люди"
-                                                            >
-                                                                <MarketMetricIcon kind="people" />
-                                                                <b class="tabular-nums">{{
-                                                                    bestMarkets(match, 1)[0].popular_pct != null
-                                                                        ? `${bestMarkets(match, 1)[0].popular_pct}%`
-                                                                        : '—'
-                                                                }}</b>
-                                                            </span>
-                                                            <span class="miq-market-row-points">+{{ bestMarkets(match, 1)[0].points }}</span>
-                                                        </span>
                                                         <span v-if="match.user_pick" class="miq-match-user-pick">
                                                             Ваш прогноз · {{ match.user_pick.label }}
                                                         </span>

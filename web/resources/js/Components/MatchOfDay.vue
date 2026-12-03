@@ -1,10 +1,8 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import MarketMetricIcon from '@/Components/MarketMetricIcon.vue';
 import MatchProbTiles from '@/Components/MatchProbTiles.vue';
 import TeamLogo from '@/Components/TeamLogo.vue';
-import { bestMarkets } from '@/lib/matchProbs';
 
 const props = defineProps({
     match: { type: Object, required: true },
@@ -17,7 +15,6 @@ const props = defineProps({
 
 defineEmits(['select-outcome']);
 
-const markets = computed(() => bestMarkets(props.match, 3));
 const preview = computed(() => (typeof props.match.preview === 'string' ? props.match.preview.trim() : ''));
 </script>
 
@@ -53,33 +50,6 @@ const preview = computed(() => (typeof props.match.preview === 'string' ? props.
                 :picked-outcome-id="match.user_pick?.outcome_id ?? null"
                 @select="$emit('select-outcome', $event)"
             />
-
-            <div v-if="markets.length" class="miq-motd-markets" aria-label="Лучшие события">
-                <span
-                    v-for="m in markets"
-                    :key="m.outcome_id || m.label"
-                    class="miq-market-chip miq-market-chip--signals"
-                    :title="m.market"
-                >
-                    <span class="miq-market-label">{{ m.label }}</span>
-                    <span class="miq-market-signal" title="ИИ" aria-label="ИИ">
-                        <MarketMetricIcon kind="ai" />
-                        <b class="tabular-nums">{{ m.prob }}%</b>
-                    </span>
-                    <span
-                        class="miq-market-signal is-people"
-                        :class="{ 'is-empty': m.popular_pct == null }"
-                        title="Люди"
-                        aria-label="Люди"
-                    >
-                        <MarketMetricIcon kind="people" />
-                        <b class="tabular-nums">{{ m.popular_pct != null ? `${m.popular_pct}%` : '—' }}</b>
-                    </span>
-                    <span class="miq-market-signal is-points" title="Очки" aria-label="Очки">
-                        <small>Очки</small>+{{ m.points }}
-                    </span>
-                </span>
-            </div>
 
             <div class="miq-motd-foot">
                 <p v-if="preview" class="miq-motd-preview">
