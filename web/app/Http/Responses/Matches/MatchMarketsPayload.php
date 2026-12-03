@@ -39,6 +39,7 @@ final class MatchMarketsPayload
                     'category' => $type->category->value,
                     'name' => self::cardName($type, $line, $locale),
                     'popular_pct' => null,
+                    'picks_count' => null,
                     'outcomes' => [],
                 ],
             ];
@@ -53,6 +54,8 @@ final class MatchMarketsPayload
                 'prob' => $pct,
                 'points' => RatingRules::points($pct),
                 'popular_pct' => $totalPicks > 0 ? (int) round($count / $totalPicks * 100) : null,
+                // Абсолютное число picks по исходу; null — на матче ещё нет picks.
+                'picks_count' => $totalPicks > 0 ? $count : null,
                 'hit' => $outcome->is_hit,
                 '_order' => $type->outcomes->firstWhere('outcome_key', $outcome->outcome_key)?->sort_order ?? 99,
             ];
@@ -65,6 +68,8 @@ final class MatchMarketsPayload
             usort($outcomes, fn (array $a, array $b) => $a['_order'] <=> $b['_order']);
             $popular = array_filter(array_column($outcomes, 'popular_pct'), fn ($v) => $v !== null);
             $card['data']['popular_pct'] = $popular === [] ? null : max($popular);
+            $counts = array_filter(array_column($outcomes, 'picks_count'), fn ($v) => $v !== null);
+            $card['data']['picks_count'] = $counts === [] ? null : array_sum($counts);
             $card['data']['outcomes'] = array_map(function (array $o) {
                 unset($o['_order']);
 

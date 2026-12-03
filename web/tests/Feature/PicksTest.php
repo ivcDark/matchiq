@@ -106,7 +106,8 @@ class PicksTest extends TestCase
                 ->where('markets.0.outcomes.0.label', 'П1')
                 ->has('markets.0.outcomes.0.prob')
                 ->has('markets.0.outcomes.0.points')
-                ->where('markets.0.outcomes.0.popular_pct', null));
+                ->where('markets.0.outcomes.0.popular_pct', null)
+                ->where('markets.0.outcomes.0.picks_count', null));
     }
 
     public function test_guest_cannot_place_a_pick(): void
@@ -144,7 +145,10 @@ class PicksTest extends TestCase
             ->where('userPick.potential_points', 100 - $pct)
             ->where('markets.3.outcomes.0.popular_pct', 100)
             ->where('markets.3.outcomes.1.popular_pct', 0)
-            ->where('markets.3.popular_pct', 100));
+            ->where('markets.3.popular_pct', 100)
+            ->where('markets.3.outcomes.0.picks_count', 1)
+            ->where('markets.3.outcomes.1.picks_count', 0)
+            ->where('markets.3.picks_count', 1));
 
         $this->actingAs($user)->get('/')->assertInertia(fn ($page) => $page
             ->where('matches.0.user_pick.outcome_id', $outcome->id)

@@ -16,7 +16,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 const props = defineProps({
     match: { type: Object, required: true },
     preview: { type: String, default: null },
-    /** Рынки БК-вида: { id, name, popular_pct, outcomes: [{ id, label, prob, popular_pct, hit }] } */
+    /** Рынки БК-вида: { id, name, popular_pct, picks_count, outcomes: [{ id, label, prob, popular_pct, picks_count, hit }] } */
     markets: { type: Array, default: () => [] },
     /** { match, first_half, second_half } — строки метрик с scale */
     comparison: {
@@ -222,8 +222,8 @@ function marketCategoryOf(market) {
 }
 
 function peopleLabel(outcome) {
-    if (outcome?.popular_pct == null) return '—';
-    return `${outcome.popular_pct}%`;
+    if (outcome?.picks_count == null) return '—';
+    return String(outcome.picks_count);
 }
 
 function stripCanPick() {
@@ -1321,7 +1321,7 @@ function loginHref() {
                                             </span>
                                             <span
                                                 class="miq-event-strip-people"
-                                                :class="{ 'is-empty': outcome.popular_pct == null }"
+                                                :class="{ 'is-empty': outcome.picks_count == null }"
                                                 title="Люди"
                                                 aria-label="Люди"
                                             >
