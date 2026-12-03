@@ -4338,7 +4338,7 @@
     }
 
     .miq-prob3-label {
-        @apply text-[12px] font-extrabold uppercase tracking-wide;
+        @apply text-[13px] font-extrabold uppercase tracking-wide;
         color: var(--miq-ink-soft);
     }
 
@@ -4347,12 +4347,12 @@
     }
 
     .miq-prob3-val {
-        @apply num-display text-[10px] font-semibold;
+        @apply num-display text-[11px] font-semibold;
         color: var(--miq-muted);
     }
 
     .miq-prob3-pts {
-        @apply text-[9px] font-extrabold tabular-nums leading-none;
+        @apply text-[10px] font-extrabold tabular-nums leading-none;
         color: var(--miq-pitch-deep);
     }
 
@@ -4421,15 +4421,15 @@
     }
 
     .miq-prob3--lg .miq-prob3-label {
-        @apply text-[14px];
+        @apply text-[15px];
     }
 
     .miq-prob3--lg .miq-prob3-val {
-        @apply text-[11px];
+        @apply text-[12px];
     }
 
     .miq-prob3--lg .miq-prob3-pts {
-        @apply text-[11px];
+        @apply text-[12px];
     }
 
     /* —— Главная: строка матча —— */
