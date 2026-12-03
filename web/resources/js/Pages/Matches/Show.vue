@@ -1281,50 +1281,31 @@ function loginHref() {
                                         :aria-label="`${outcome.label}: ИИ ${outcome.prob}%, люди ${peopleLabel(outcome)}, +${outcome.points}`"
                                         @click="onPick(outcome)"
                                     >
-                                        <span class="miq-event-strip-main">
-                                            <span class="miq-event-strip-name">{{ outcome.label }}</span>
-                                            <span
-                                                v-if="match.status === 'finished' && outcome.hit === true"
-                                                class="miq-outcome-hit is-yes"
-                                            >зашло</span>
-                                            <span
-                                                v-else-if="match.status === 'finished' && outcome.hit === false"
-                                                class="miq-outcome-hit"
-                                            >мимо</span>
-                                            <span
-                                                v-else-if="match.status === 'finished' && outcome.hit == null"
-                                                class="miq-outcome-hit is-pending"
-                                            >уточняется</span>
-                                            <span
-                                                v-else-if="isPicked(outcome.id)"
-                                                class="miq-event-strip-badge"
-                                            >ваш</span>
-                                            <span
-                                                v-else-if="isInCart(outcome.id)"
-                                                class="miq-event-strip-badge is-cart"
-                                            >выбран</span>
-                                        </span>
-
-                                        <span class="miq-event-strip-signals">
-                                            <span class="miq-event-strip-signal">
-                                                <small>ИИ</small>
-                                                <b class="tabular-nums">{{ outcome.prob }}%</b>
-                                            </span>
-                                            <span class="miq-event-strip-signal">
-                                                <small>Люди</small>
-                                                <b
-                                                    class="tabular-nums"
-                                                    :class="{ 'is-empty': outcome.popular_pct == null }"
-                                                >{{ peopleLabel(outcome) }}</b>
-                                            </span>
-                                            <span class="miq-event-strip-points tabular-nums">+{{ outcome.points }}</span>
-                                        </span>
-
+                                        <span class="miq-event-strip-name">{{ outcome.label }}</span>
                                         <span
-                                            class="miq-event-strip-bar"
-                                            aria-hidden="true"
-                                        >
-                                            <span :style="{ width: `${Math.min(100, Number(outcome.prob) || 0)}%` }" />
+                                            v-if="match.status === 'finished' && outcome.hit === true"
+                                            class="miq-outcome-hit is-yes"
+                                        >зашло</span>
+                                        <span
+                                            v-else-if="match.status === 'finished' && outcome.hit === false"
+                                            class="miq-outcome-hit"
+                                        >мимо</span>
+                                        <span
+                                            v-else-if="isPicked(outcome.id)"
+                                            class="miq-event-strip-badge"
+                                        >ваш</span>
+                                        <span
+                                            v-else-if="isInCart(outcome.id)"
+                                            class="miq-event-strip-badge is-cart"
+                                        >выбран</span>
+
+                                        <span class="miq-event-strip-signals" aria-hidden="true">
+                                            <span class="miq-event-strip-ai tabular-nums">{{ outcome.prob }}%</span>
+                                            <span
+                                                class="miq-event-strip-people tabular-nums"
+                                                :class="{ 'is-empty': outcome.popular_pct == null }"
+                                            >{{ peopleLabel(outcome) }}</span>
+                                            <span class="miq-event-strip-points tabular-nums">+{{ outcome.points }}</span>
                                         </span>
                                     </button>
                                 </li>
