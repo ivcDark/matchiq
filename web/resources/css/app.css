@@ -447,6 +447,15 @@
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--miq-line) 70%, transparent);
     }
 
+    .miq-league-tab-flag.is-logo {
+        width: 16px;
+        height: 16px;
+        object-fit: contain;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+
     .miq-league-tab-flag--empty {
         background: color-mix(in srgb, var(--miq-mist-deep) 80%, white);
         border-radius: 9999px;

@@ -9,6 +9,7 @@ const props = defineProps({
     match: { type: Object, required: true },
     href: { type: String, required: true },
     leagueLabel: { type: String, default: '' },
+    leagueId: { type: String, default: '' },
     leagueCountry: { type: String, default: '' },
     leagueCountryCode: { type: String, default: null },
     /** Ссылка на страницу турнира; клик не открывает матч */
@@ -43,11 +44,11 @@ function openTournament(event) {
                     :title="`${leagueLabel} — страница турнира`"
                     @click="openTournament"
                 >
-                    <CountryFlag :country="leagueCountry" :code="leagueCountryCode" />
+                    <CountryFlag :league="leagueId" :country="leagueCountry" :code="leagueCountryCode" />
                     <span class="truncate">{{ leagueLabel }}</span>
                 </button>
                 <span v-else-if="leagueLabel" class="miq-motd-league is-static">
-                    <CountryFlag :country="leagueCountry" :code="leagueCountryCode" />
+                    <CountryFlag :league="leagueId" :country="leagueCountry" :code="leagueCountryCode" />
                     <span class="truncate">{{ leagueLabel }}</span>
                 </span>
                 <span v-if="leagueLabel && time" class="mx-1 text-miq-muted" aria-hidden="true">·</span>

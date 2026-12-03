@@ -161,6 +161,7 @@ class BuildMatchesIndex
                 'player' => $row['player']->localized('name', $locale),
                 'team' => $row['team']->localized('name', $locale),
                 'league' => $league['short'] ?: $league['name'],
+                'league_id' => $league['id'],
                 'country' => $league['country'],
                 'country_code' => $league['country_code'],
                 'goals' => $row['goals'],
