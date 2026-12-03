@@ -1,5 +1,5 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import MatchProbTiles from '@/Components/MatchProbTiles.vue';
 import TeamLogo from '@/Components/TeamLogo.vue';
@@ -8,6 +8,8 @@ const props = defineProps({
     match: { type: Object, required: true },
     href: { type: String, required: true },
     leagueLabel: { type: String, default: '' },
+    /** Ссылка на страницу турнира; клик не открывает матч */
+    tournamentHref: { type: String, default: '' },
     time: { type: String, default: '' },
     selectable: { type: Boolean, default: false },
     cartOutcomeId: { type: Number, default: null },
@@ -16,14 +18,29 @@ const props = defineProps({
 defineEmits(['select-outcome']);
 
 const preview = computed(() => (typeof props.match.preview === 'string' ? props.match.preview.trim() : ''));
+const footVisible = computed(() => !!preview.value || !!props.match.user_pick);
+
+function openTournament(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!props.tournamentHref) return;
+    router.visit(props.tournamentHref);
+}
 </script>
 
 <template>
-    <article class="miq-motd" aria-label="Матч дня">
+    <Link :href="href" class="miq-motd" aria-label="Матч дня">
         <div class="miq-motd-head">
             <span class="miq-motd-badge">Матч дня</span>
             <p class="truncate text-xs font-medium text-miq-ink-soft">
-                <span v-if="leagueLabel">{{ leagueLabel }}</span>
+                <button
+                    v-if="leagueLabel && tournamentHref"
+                    type="button"
+                    class="miq-motd-league"
+                    :title="`${leagueLabel} — страница турнира`"
+                    @click="openTournament"
+                >{{ leagueLabel }}</button>
+                <span v-else-if="leagueLabel">{{ leagueLabel }}</span>
                 <span v-if="leagueLabel && time" class="mx-1 text-miq-muted" aria-hidden="true">·</span>
                 <span v-if="time" class="tabular-nums">{{ time }}</span>
             </p>
@@ -51,7 +68,7 @@ const preview = computed(() => (typeof props.match.preview === 'string' ? props.
                 @select="$emit('select-outcome', $event)"
             />
 
-            <div class="miq-motd-foot">
+            <div v-if="footVisible" class="miq-motd-foot">
                 <p v-if="preview" class="miq-motd-preview">
                     <span class="miq-motd-ai">AI</span>
                     {{ preview }}
@@ -60,10 +77,7 @@ const preview = computed(() => (typeof props.match.preview === 'string' ? props.
                     Ваш прогноз: <b>{{ match.user_pick.label }}</b>
                     <span>· +{{ match.user_pick.potential_points }} при успехе</span>
                 </p>
-                <Link :href="href" class="miq-motd-cta">
-                    {{ match.user_pick ? 'Открыть прогноз' : 'Сделать прогноз' }}
-                </Link>
             </div>
         </div>
-    </article>
+    </Link>
 </template>

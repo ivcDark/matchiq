@@ -680,7 +680,11 @@ const upcomingMatches = computed(() => {
     for (const group of matchesByLeague.value) {
         for (const match of group.matches) {
             if (match.status === 'finished') continue;
-            list.push({ match, leagueLabel: group.label });
+            list.push({
+                match,
+                leagueLabel: group.label,
+                tournamentId: group.tournamentId ?? null,
+            });
         }
     }
     return list;
@@ -1153,6 +1157,9 @@ onMounted(() => {
                         :match="featured.match"
                         :href="matchShowHref(featured.match)"
                         :league-label="featured.leagueLabel"
+                        :tournament-href="featured.tournamentId
+                            ? route('tournaments.show', featured.tournamentId)
+                            : ''"
                         :time="formatKickoff(featured.match.kickoff_at)"
                         :selectable="canPickMatch(featured.match)"
                         :cart-outcome-id="cartOutcomeIdFor(featured.match)"

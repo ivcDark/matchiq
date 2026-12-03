@@ -4560,11 +4560,26 @@
 
     /* —— Главная: «Матч дня» —— */
     .miq-motd {
-        @apply overflow-hidden rounded-lg border;
+        @apply block overflow-hidden rounded-lg border no-underline transition;
         border-color: color-mix(in srgb, var(--miq-pitch) 35%, var(--miq-line));
         background:
             linear-gradient(135deg, color-mix(in srgb, var(--miq-lime) 16%, white), color-mix(in srgb, white 82%, var(--miq-chalk)) 55%);
         box-shadow: inset 0 3px 0 var(--miq-pitch);
+        color: inherit;
+    }
+
+    .miq-motd:hover {
+        border-color: color-mix(in srgb, var(--miq-pitch) 55%, var(--miq-line));
+        box-shadow: inset 0 3px 0 var(--miq-pitch), 0 6px 18px color-mix(in srgb, var(--miq-ink) 8%, transparent);
+    }
+
+    .miq-motd-league {
+        @apply truncate font-medium text-miq-ink-soft transition hover:text-miq-pitch hover:underline;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        max-width: 100%;
     }
 
     .miq-motd-head {
