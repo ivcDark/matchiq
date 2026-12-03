@@ -690,9 +690,15 @@ const upcomingMatches = computed(() => {
     return list;
 });
 
-/** «Матч дня»: максимальный max(П1, Х, П2) среди несыгранных; без прогнозов — ближайший по времени. */
+/**
+ * «Матч дня» — только для матчей с kickoff сегодня (Europe/Moscow / appTimezone).
+ * Вчера / завтра / произвольная дата: блок не показываем.
+ */
 const featured = computed(() => {
-    const list = upcomingMatches.value;
+    const todayKey = formatYmd(startOfAppDay());
+    const list = upcomingMatches.value.filter(
+        (x) => kickoffDateKey(x.match.kickoff_at) === todayKey,
+    );
     if (list.length === 0) return null;
 
     const withProbs = list.filter((x) => hasResultProbs(x.match));
