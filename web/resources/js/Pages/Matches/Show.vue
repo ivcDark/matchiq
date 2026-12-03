@@ -887,18 +887,9 @@ function loginHref() {
                         </div>
 
                         <div class="miq-match-hero-side is-away">
-                            <p class="miq-display miq-match-hero-team text-miq-ink">
-                                <Link
-                                    v-if="match.away_club_id"
-                                    :href="route('clubs.show', match.away_club_id)"
-                                    class="transition hover:text-miq-pitch hover:underline"
-                                    :title="`${match.away} — страница клуба`"
-                                >{{ match.away }}</Link>
-                                <template v-else>{{ match.away }}</template>
-                            </p>
                             <div
                                 v-if="formResults('away').length"
-                                class="miq-form-sticks miq-match-hero-form justify-end"
+                                class="miq-form-sticks miq-match-hero-form"
                                 :aria-label="`Форма ${match.away}`"
                             >
                                 <span
@@ -909,6 +900,15 @@ function loginHref() {
                                     :title="formResultTitle(result)"
                                 />
                             </div>
+                            <p class="miq-display miq-match-hero-team text-miq-ink">
+                                <Link
+                                    v-if="match.away_club_id"
+                                    :href="route('clubs.show', match.away_club_id)"
+                                    class="transition hover:text-miq-pitch hover:underline"
+                                    :title="`${match.away} — страница клуба`"
+                                >{{ match.away }}</Link>
+                                <template v-else>{{ match.away }}</template>
+                            </p>
                         </div>
                     </div>
 

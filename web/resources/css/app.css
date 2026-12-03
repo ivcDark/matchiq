@@ -1207,7 +1207,7 @@
     }
 
     .miq-match-hero {
-        @apply px-2.5 py-2.5 sm:px-3.5 sm:py-3;
+        @apply px-2.5 py-2 sm:px-3 sm:py-2.5;
         background:
             radial-gradient(90% 80% at 0% 0%, rgba(184, 224, 74, 0.16), transparent 55%),
             radial-gradient(70% 70% at 100% 0%, rgba(31, 122, 76, 0.1), transparent 50%),
@@ -1230,11 +1230,15 @@
     }
 
     .miq-match-hero-teams {
-        @apply mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:mt-2.5 sm:gap-3;
+        @apply mt-1.5 grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:mt-2 sm:gap-2.5;
+    }
+
+    .miq-match-hero-side {
+        @apply flex min-w-0 items-center gap-1.5;
     }
 
     .miq-match-hero-side.is-away {
-        @apply text-right;
+        @apply justify-end text-right;
     }
 
     .miq-match-hero-mid {
@@ -1242,11 +1246,19 @@
     }
 
     .miq-match-hero-team {
-        @apply text-base font-semibold leading-tight sm:text-lg;
+        @apply min-w-0 truncate text-base font-semibold leading-none sm:text-lg;
     }
 
     .miq-match-hero-form {
-        @apply mt-1;
+        @apply mt-0 shrink-0;
+        gap: 3px;
+        min-width: calc(5 * 4px + 4 * 3px);
+        min-height: 14px;
+    }
+
+    .miq-match-hero-form .miq-form-stick {
+        width: 4px;
+        height: 14px;
     }
 
     .miq-match-hero-score {
@@ -1254,7 +1266,7 @@
     }
 
     .miq-match-hero-vs {
-        @apply text-[11px] font-semibold uppercase tracking-wide text-miq-muted;
+        @apply text-[11px] font-semibold uppercase tracking-wide leading-none text-miq-muted;
     }
 
     .miq-match-hero-done {
@@ -1262,11 +1274,11 @@
     }
 
     .miq-match-hero-kickoff {
-        @apply mt-0.5 text-[11px] font-medium text-miq-ink-soft sm:text-xs;
+        @apply mt-0.5 text-[11px] font-medium leading-tight text-miq-ink-soft sm:text-xs;
     }
 
     .miq-match-hero-venue {
-        @apply mt-2 border-t pt-1.5;
+        @apply mt-1.5 border-t pt-1.5;
         border-color: color-mix(in srgb, var(--miq-line) 50%, transparent);
     }
 
