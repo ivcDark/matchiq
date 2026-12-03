@@ -42,8 +42,14 @@ const periods = [
     { id: 'tomorrow', label: 'Завтра' },
 ];
 
-const perNinety = (n) =>
-    new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+/** Голов на минуту (не Гол/90) для таблицы «Скорострелы». */
+function goalsPerMinute(goals, minutes) {
+    if (!minutes) return '—';
+    return new Intl.NumberFormat('ru-RU', {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+    }).format(goals / minutes);
+}
 
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
@@ -1522,38 +1528,54 @@ onMounted(() => {
                         <div class="miq-panel-head">
                             <h2 class="miq-panel-title">Скорострелы</h2>
                         </div>
-                        <ul class="divide-y divide-miq-line/50">
-                            <li
-                                v-for="row in widgets.hotScorers"
-                                :key="row.pos"
-                                class="flex items-center gap-2.5 px-3.5 py-2.5"
-                            >
-                                <span
-                                    class="miq-rank"
-                                    :class="{ 'is-top': row.pos <= 3 }"
-                                >
-                                    {{ row.pos }}
-                                </span>
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-semibold text-miq-ink">
-                                        {{ row.player }}
-                                    </p>
-                                    <p class="miq-inline-league truncate text-[11px] text-miq-muted">
-                                        <span class="truncate">{{ row.team }} ·</span>
-                                        <CountryFlag :country="row.country" :code="row.country_code" />
-                                        <span class="truncate">{{ row.league }}</span>
-                                    </p>
-                                </div>
-                                <div class="text-right">
-                                    <p class="text-sm font-bold tabular-nums text-miq-pitch-deep">
-                                        {{ perNinety(row.goals_per_90) }}
-                                    </p>
-                                    <p class="text-[11px] tabular-nums text-miq-muted">
-                                        {{ row.goals }} г · {{ row.minutes }} мин
-                                    </p>
-                                </div>
-                            </li>
-                        </ul>
+                        <div class="overflow-x-auto">
+                            <table class="w-full min-w-[18rem] text-left text-sm">
+                                <thead>
+                                    <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
+                                        <th class="px-3 py-2 font-semibold">#</th>
+                                        <th class="px-1 py-2 font-semibold">Игрок</th>
+                                        <th class="px-2 py-2 text-right font-semibold" title="Голы">Г</th>
+                                        <th class="px-2 py-2 text-right font-semibold" title="Минуты">Мин</th>
+                                        <th class="px-3 py-2 text-right font-semibold" title="Голов на минуту">Г/мин</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr
+                                        v-for="row in widgets.hotScorers"
+                                        :key="row.pos"
+                                        class="border-b border-miq-line/40 last:border-0"
+                                    >
+                                        <td class="px-3 py-2 align-middle">
+                                            <span
+                                                class="miq-rank"
+                                                :class="{ 'is-top': row.pos <= 3 }"
+                                            >
+                                                {{ row.pos }}
+                                            </span>
+                                        </td>
+                                        <td class="min-w-0 px-1 py-2 align-middle">
+                                            <p class="truncate font-semibold text-miq-ink">
+                                                {{ row.player }}
+                                            </p>
+                                            <p class="miq-inline-league mt-0.5 truncate text-[11px] text-miq-muted">
+                                                <span class="truncate">{{ row.team }} ·</span>
+                                                <CountryFlag :country="row.country" :code="row.country_code" />
+                                                <span class="truncate">{{ row.league }}</span>
+                                            </p>
+                                        </td>
+                                        <td class="px-2 py-2 text-right tabular-nums text-miq-ink">
+                                            {{ row.goals }}
+                                        </td>
+                                        <td class="px-2 py-2 text-right tabular-nums text-miq-muted">
+                                            {{ row.minutes }}
+                                        </td>
+                                        <td class="px-3 py-2 text-right font-semibold tabular-nums text-miq-pitch-deep">
+                                            {{ goalsPerMinute(row.goals, row.minutes) }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
                 </aside>
             </div>
