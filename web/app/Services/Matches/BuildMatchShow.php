@@ -10,11 +10,13 @@ use App\Http\Responses\Matches\MatchCenterPayload;
 use App\Http\Responses\Matches\MatchHeaderPayload;
 use App\Http\Responses\Matches\MatchMarketsPayload;
 use App\Http\Responses\Matches\MatchShowResponse;
+use App\Http\Responses\Matches\MatchSourceIdsPayload;
 use App\Http\Responses\Matches\MiniStandingsPayload;
 use App\Models\FootballMatch;
 use App\Models\User;
 use App\Repositories\MatchCatalogRepository;
 use App\Repositories\PickRepository;
+use App\Repositories\SourceProviderRepository;
 use App\Services\Picks\PickWindow;
 
 /** Страница матча: реальные поля матча из БД, форма и таблица — по сыгранным матчам, прогноз — если он есть. */
@@ -23,6 +25,7 @@ class BuildMatchShow
     public function __construct(
         private readonly MatchCatalogRepository $matches,
         private readonly PickRepository $picks,
+        private readonly SourceProviderRepository $providers,
     ) {}
 
     /** Возвращает null, если матча нет. */
@@ -52,6 +55,7 @@ class BuildMatchShow
             markets: $markets,
             userPick: $user === null ? null : MatchMarketsPayload::userPick($this->picks->activeFor($user->id, $match->id), $match->currentPrediction, $locale),
             pickOpen: $markets !== [] && PickWindow::isOpen($match),
+            sourceIds: $user?->is_superadmin === true ? MatchSourceIdsPayload::make($match, $this->providers) : null,
         );
     }
 

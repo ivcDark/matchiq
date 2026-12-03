@@ -4,14 +4,17 @@ namespace Tests\Feature;
 
 use App\Enums\CompetitionStatus;
 use App\Enums\CompetitionType;
+use App\Enums\ExternalEntityType;
 use App\Enums\MarketCategory;
 use App\Enums\MarketSubject;
 use App\Enums\MatchEventType;
 use App\Enums\MatchStatus;
+use App\Enums\SourceProviderCode;
 use App\Enums\StageType;
 use App\Enums\StatsPeriod;
 use App\Models\Competition;
 use App\Models\Country;
+use App\Models\ExternalId;
 use App\Models\FootballMatch;
 use App\Models\MatchEvent;
 use App\Models\MatchPlayerStat;
@@ -25,6 +28,8 @@ use App\Models\Round;
 use App\Models\Season;
 use App\Models\Stage;
 use App\Models\Team;
+use App\Models\User;
+use App\Repositories\SourceProviderRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -606,6 +611,7 @@ class MatchesPagesTest extends TestCase
                 ->where('comments', [])
                 ->where('refereeStats', null)
                 ->where('comparison.match', [])
+                ->where('sourceIds', null)
                 ->where('formBlocks.0.id', 'h2h')
                 ->has('formBlocks', 5)
                 ->has('formBlocks.0.matches', 1)
@@ -616,6 +622,74 @@ class MatchesPagesTest extends TestCase
                 ->where('standings.0.team', 'Зенит')
                 ->where('standings.0.highlight', true)
                 ->where('standings.0.pts', 3));
+    }
+
+    public function test_show_hides_source_ids_from_regular_user(): void
+    {
+        $match = $this->makeMatch('zenit', 'spartak', '2026-11-28 16:00:00');
+        $user = User::factory()->create(['is_superadmin' => false]);
+
+        $this->actingAs($user)->get('/matches/'.$match->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('sourceIds', null));
+    }
+
+    public function test_show_exposes_source_ids_only_to_superadmin(): void
+    {
+        $match = $this->makeMatch('zenit', 'spartak', '2026-11-28 16:00:00');
+        $providers = app(SourceProviderRepository::class);
+        $sstats = $providers->ensure(SourceProviderCode::SstatsApi);
+        $flashscore = $providers->ensure(SourceProviderCode::Flashscore);
+        $pari = $providers->ensure(SourceProviderCode::Pari);
+
+        $this->linkExternal($sstats->id, ExternalEntityType::Competition, $this->competition->id, '235');
+        $this->linkExternal($flashscore->id, ExternalEntityType::Competition, $this->competition->id, 'jizXHcsM');
+        $this->linkExternal($pari->id, ExternalEntityType::Competition, $this->competition->id, '80073');
+
+        $this->linkExternal($sstats->id, ExternalEntityType::Match, $match->id, '1563072');
+        $this->linkExternal($flashscore->id, ExternalEntityType::Match, $match->id, 'xWXoFJwP');
+        $this->linkExternal($pari->id, ExternalEntityType::Match, $match->id, '66244605');
+
+        $this->linkExternal($sstats->id, ExternalEntityType::Team, $this->teams['zenit']->id, '1078');
+        $this->linkExternal($flashscore->id, ExternalEntityType::Team, $this->teams['zenit']->id, 'fPxiAl6T');
+        $this->linkExternal($pari->id, ExternalEntityType::Team, $this->teams['zenit']->id, '420730');
+
+        $this->linkExternal($sstats->id, ExternalEntityType::Team, $this->teams['spartak']->id, '6811');
+        $this->linkExternal($flashscore->id, ExternalEntityType::Team, $this->teams['spartak']->id, 'bkQFEaqI');
+        $this->linkExternal($pari->id, ExternalEntityType::Team, $this->teams['spartak']->id, '420731');
+
+        $admin = User::factory()->create(['is_superadmin' => true]);
+
+        $this->actingAs($admin)->get('/matches/'.$match->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('sourceIds.tournament.db', $this->competition->id)
+                ->where('sourceIds.tournament.sstats', '235')
+                ->where('sourceIds.tournament.flashscore', 'jizXHcsM')
+                ->where('sourceIds.tournament.pari', '80073')
+                ->where('sourceIds.match.db', $match->id)
+                ->where('sourceIds.match.sstats', '1563072')
+                ->where('sourceIds.match.flashscore', 'xWXoFJwP')
+                ->where('sourceIds.match.pari', '66244605')
+                ->where('sourceIds.home.db', $this->teams['zenit']->id)
+                ->where('sourceIds.home.sstats', '1078')
+                ->where('sourceIds.home.flashscore', 'fPxiAl6T')
+                ->where('sourceIds.home.pari', '420730')
+                ->where('sourceIds.away.db', $this->teams['spartak']->id)
+                ->where('sourceIds.away.sstats', '6811')
+                ->where('sourceIds.away.flashscore', 'bkQFEaqI')
+                ->where('sourceIds.away.pari', '420731'));
+    }
+
+    private function linkExternal(int $providerId, ExternalEntityType $type, int $entityId, string $externalId): void
+    {
+        ExternalId::create([
+            'source_provider_id' => $providerId,
+            'entity_type' => $type->value,
+            'entity_id' => $entityId,
+            'external_id' => $externalId,
+            'matched_by' => 'auto',
+        ]);
     }
 
     public function test_show_exposes_venue_referee_weather_without_forecast_block(): void

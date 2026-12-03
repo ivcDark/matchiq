@@ -15,6 +15,7 @@ final readonly class MatchShowResponse implements Responsable
      * @param  list<string>  $insights
      * @param  list<array<string, mixed>>  $markets
      * @param  array<string, mixed>|null  $userPick
+     * @param  array<string, mixed>|null  $sourceIds  только суперадмин: db + sstats + flashscore + pari
      */
     public function __construct(
         private array $match,
@@ -27,6 +28,7 @@ final readonly class MatchShowResponse implements Responsable
         private array $markets = [],
         private ?array $userPick = null,
         private bool $pickOpen = false,
+        private ?array $sourceIds = null,
     ) {}
 
     /**
@@ -56,6 +58,7 @@ final readonly class MatchShowResponse implements Responsable
             'userPick' => $this->userPick,
             'pickOpen' => $this->pickOpen,
             'returnLeague' => $this->returnLeague,
+            'sourceIds' => $this->sourceIds,
         ])->toResponse($request);
     }
 }

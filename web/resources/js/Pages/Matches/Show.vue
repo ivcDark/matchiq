@@ -63,10 +63,36 @@ const props = defineProps({
     /** Выбор открыт: матч не начат и есть вероятности */
     pickOpen: { type: Boolean, default: false },
     returnLeague: { type: String, default: null },
+    /** Только суперадмин: id турнира/матча/команд — db + sstats + flashscore + pari */
+    sourceIds: { type: Object, default: null },
 });
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
+const isSuperadmin = computed(() => user.value?.is_superadmin === true);
+
+/** Короткая строка id одной сущности для плашки суперадмина. */
+function sourceIdChip(label, row) {
+    if (!row) return `${label}:—`;
+    const parts = [
+        `db:${row.db ?? '—'}`,
+        `s:${row.sstats ?? '—'}`,
+        `fs:${row.flashscore ?? '—'}`,
+        `p:${row.pari ?? '—'}`,
+    ];
+    return `${label} ${parts.join(' ')}`;
+}
+
+const sourceIdsLine = computed(() => {
+    const ids = props.sourceIds;
+    if (!ids) return '';
+    return [
+        sourceIdChip('турнир', ids.tournament),
+        sourceIdChip('матч', ids.match),
+        sourceIdChip('home', ids.home),
+        sourceIdChip('away', ids.away),
+    ].join(' · ');
+});
 
 /** Категории рынков (как у БК). */
 const marketCategories = [
@@ -804,6 +830,13 @@ function loginHref() {
                 >
                     {{ match.league_short }}
                 </span>
+                <p
+                    v-if="isSuperadmin && sourceIds"
+                    class="max-w-full rounded-md border border-miq-line/70 bg-miq-mist/60 px-2 py-1 font-mono text-[10px] leading-snug text-miq-muted sm:text-[11px]"
+                    title="Id сущностей: наша БД + sstats (числовой) + flashscore + pari"
+                >
+                    {{ sourceIdsLine }}
+                </p>
             </div>
 
             <!-- 1. Header -->
