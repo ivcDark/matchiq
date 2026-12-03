@@ -1234,7 +1234,10 @@ function loginHref() {
                         v-for="group in marketGroups"
                         :key="group.id"
                         class="miq-market-group"
-                        :class="{ 'is-sectioned': activeMarketCategory === 'all' }"
+                        :class="[
+                            activeMarketCategory === 'all' ? 'is-sectioned' : null,
+                            activeMarketCategory === 'all' ? `is-cat-${group.id}` : null,
+                        ]"
                         :aria-label="group.title"
                     >
                         <h3

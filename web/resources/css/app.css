@@ -1406,6 +1406,37 @@
         background: color-mix(in srgb, white 78%, var(--miq-mist));
     }
 
+    /* Лёгкие tint'ы блоков типов на «Все» (не кислотно) */
+    .miq-market-group.is-sectioned.is-cat-results {
+        background: color-mix(in srgb, var(--miq-pitch) 7%, white);
+        border-color: color-mix(in srgb, var(--miq-pitch) 18%, var(--miq-line));
+    }
+
+    .miq-market-group.is-sectioned.is-cat-totals {
+        background: color-mix(in srgb, #0f766e 6%, white);
+        border-color: color-mix(in srgb, #0f766e 16%, var(--miq-line));
+    }
+
+    .miq-market-group.is-sectioned.is-cat-goals {
+        background: color-mix(in srgb, #a16207 6%, white);
+        border-color: color-mix(in srgb, #a16207 15%, var(--miq-line));
+    }
+
+    .miq-market-group.is-sectioned.is-cat-corners {
+        background: color-mix(in srgb, #475569 5.5%, white);
+        border-color: color-mix(in srgb, #475569 14%, var(--miq-line));
+    }
+
+    .miq-market-group.is-sectioned.is-cat-yellows {
+        background: color-mix(in srgb, var(--miq-card-yellow) 10%, white);
+        border-color: color-mix(in srgb, var(--miq-card-yellow) 28%, var(--miq-line));
+    }
+
+    .miq-market-group.is-sectioned.is-cat-reds {
+        background: color-mix(in srgb, var(--miq-card-red) 7%, white);
+        border-color: color-mix(in srgb, var(--miq-card-red) 18%, var(--miq-line));
+    }
+
     .miq-market-group-title {
         @apply mb-0.5 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-miq-muted;
     }
