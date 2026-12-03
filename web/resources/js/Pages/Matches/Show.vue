@@ -1652,13 +1652,13 @@ function loginHref() {
                 <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
-            <!-- 5. Standings -->
-            <section class="miq-panel" aria-label="Мини-таблица">
+            <!-- 5. Standings (скрыто у плей-офф-кубков без настоящей таблицы) -->
+            <section v-if="standings.length" class="miq-panel" aria-label="Мини-таблица">
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Таблица</h2>
                     <p class="truncate text-xs text-miq-muted">{{ match.league_short }}</p>
                 </div>
-                <div v-if="standings.length" class="overflow-x-auto">
+                <div class="overflow-x-auto">
                     <table class="w-full min-w-[26rem] text-left text-sm">
                         <thead>
                             <tr class="border-b border-miq-line/60 text-[10px] uppercase tracking-wider text-miq-muted">
@@ -1734,7 +1734,6 @@ function loginHref() {
                         </tbody>
                     </table>
                 </div>
-                <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>
             </section>
 
             <!-- 6. Scorers — две таблицы по командам -->

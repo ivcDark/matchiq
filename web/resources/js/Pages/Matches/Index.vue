@@ -26,6 +26,7 @@ const props = defineProps({
         type: Object,
         default: () => ({
             league: null,
+            showStandings: true,
             standings: [],
             scorers: [],
             hotScorers: [],
@@ -93,13 +94,24 @@ function countryFlagSrcset(country) {
     return code ? `https://flagcdn.com/w40/${code}.png 2x` : null;
 }
 
-const railTabs = [
-    { id: 'standings', label: 'Таблица' },
-    { id: 'scorers', label: 'Бомбардиры' },
-];
+const railTabs = computed(() => {
+    const tabs = [{ id: 'scorers', label: 'Бомбардиры' }];
+    if (props.widgets?.showStandings !== false) {
+        tabs.unshift({ id: 'standings', label: 'Таблица' });
+    }
+    return tabs;
+});
 
 const soonHint = ref(null);
-const railTab = ref('standings');
+const railTab = ref(props.widgets?.showStandings === false ? 'scorers' : 'standings');
+watch(
+    () => props.widgets?.showStandings,
+    (show) => {
+        if (show === false && railTab.value === 'standings') {
+            railTab.value = 'scorers';
+        }
+    },
+);
 const leaguesOpen = ref(false);
 const filterBarRoot = ref(null);
 /** Активная страна в горизонтальных табах (не аккордеон). */

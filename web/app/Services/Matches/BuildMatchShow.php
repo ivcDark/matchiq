@@ -2,6 +2,7 @@
 
 namespace App\Services\Matches;
 
+use App\Domains\Competitions\StandingsVisibility;
 use App\Domains\Matches\LeagueTable;
 use App\Domains\Matches\TeamForm;
 use App\Http\Responses\Matches\FormBlocksPayload;
@@ -57,6 +58,10 @@ class BuildMatchShow
     /** @return list<array<string, mixed>> */
     private function standings(FootballMatch $match): array
     {
+        if (! StandingsVisibility::visible($match->competition)) {
+            return [];
+        }
+
         $finished = $this->matches->finishedInSeason($match->season_id);
         $table = LeagueTable::compute($finished);
         if ($table === []) {

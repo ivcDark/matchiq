@@ -431,7 +431,8 @@ class TournamentPageTest extends TestCase
         foreach (['Статистика', 'Турнирная таблица', 'Форма команд', 'Расписание', 'Результаты'] as $label) {
             $this->assertStringContainsString("label: '$label'", $page);
         }
-        $this->assertStringContainsString('DEFAULT_SECTION = SECTIONS[0].id', $page);
+        $this->assertStringContainsString("DEFAULT_SECTION = 'stats'", $page);
+        $this->assertStringContainsString('showStandings', $page);
 
         $standings = file_get_contents(resource_path('js/Components/TournamentStandings.vue'));
         $this->assertStringContainsString("route('clubs.show', row.team_id)", $standings);

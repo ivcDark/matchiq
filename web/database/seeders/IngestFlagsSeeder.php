@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domains\Competitions\StandingsVisibility;
 use App\Enums\CompetitionScope;
 use App\Enums\CompetitionStatus;
 use App\Enums\CompetitionType;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Включает плановый ingest для РПЛ, ФНЛ, Кубка России, еврокубков (Лига чемпионов, Лига Европы, Лига конференций),
  * топ-5 чемпионатов Европы без РПЛ (АПЛ, Ла Лига, Бундеслига, Серия А, Лига 1), Чемпионшип и национальные кубки
- * (Кубок Италии, Франции, Англии, Германии). Остальные соревнования остаются выключенными
+ * (Кубок Италии, Франции, Англии, Германии, Испании). Остальные соревнования остаются выключенными
  * (`competitions.ingest_enabled` по умолчанию false). Для РПЛ и Кубка витринный `status` не трогаем;
  * остальные (их создаёт `sync_catalog` как `hidden`) дополнительно выводятся в витрину как live-турниры.
  */
@@ -38,13 +39,14 @@ class IngestFlagsSeeder extends Seeder
         'coupe-de-france',
         'fa-cup',
         'dfb-pokal',
+        'copa-del-rey',
     ];
 
     /** Еврокубки: у команд, игравших только квалификацию, составы не грузим (`teams.ingest_enabled = false`). */
     public const EUROCUP_SLUGS = ['champions-league', 'europa-league', 'conference-league'];
 
     /** Национальные кубки: клубы, играющие только в них (вне включённых лиг и еврокубков), без суточной загрузки составов. */
-    public const DOMESTIC_CUP_SLUGS = ['coppa-italia', 'coupe-de-france', 'fa-cup', 'dfb-pokal'];
+    public const DOMESTIC_CUP_SLUGS = ['coppa-italia', 'coupe-de-france', 'fa-cup', 'dfb-pokal', 'copa-del-rey'];
 
     /** Витринные атрибуты соревнований, которые `sync_catalog` создаёт «пустыми». */
     private const SHOWCASE = [
@@ -170,6 +172,14 @@ class IngestFlagsSeeder extends Seeder
             'short_name_i18n' => ['ru' => 'Кубок Германии'],
             'name_i18n' => ['ru' => 'Кубок Германии'],
         ],
+        'copa-del-rey' => [
+            'type' => CompetitionType::Cup,
+            'status' => CompetitionStatus::Live,
+            'sort_order' => 160,
+            'short_name' => 'Copa',
+            'short_name_i18n' => ['ru' => 'Кубок Испании'],
+            'name_i18n' => ['ru' => 'Кубок Испании'],
+        ],
     ];
 
     /** Русские названия стран и регионов, которые приходят из SStats только на английском. */
@@ -189,6 +199,9 @@ class IngestFlagsSeeder extends Seeder
         foreach (self::SHOWCASE as $slug => $attributes) {
             Competition::where('slug', $slug)->first()?->forceFill($attributes)->save();
         }
+
+        // Плей-офф-кубки без настоящей таблицы: колонка — задел под чекбокс админки; список — StandingsVisibility.
+        Competition::whereIn('slug', StandingsVisibility::KNOCKOUT_ONLY_SLUGS)->update(['show_standings' => false]);
 
         foreach (self::COUNTRIES_RU as $code => $name) {
             $country = Country::where('code', $code)->first();

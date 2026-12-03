@@ -2,6 +2,7 @@
 
 namespace App\Services\Tournaments;
 
+use App\Domains\Competitions\StandingsVisibility;
 use App\Domains\Matches\LeagueTable;
 use App\Domains\Matches\StandingRules;
 use App\Domains\Tournaments\FinishedMatch;
@@ -55,52 +56,61 @@ class BuildTournamentShow
         $matches = $season === null ? new Collection : $this->catalog->matchesInSeason($season->id);
         $finished = $matches->filter(fn (FootballMatch $m) => FinishedMatch::is($m))->values();
 
-        $groupStage = $season !== null && $competition->type !== CompetitionType::League
+        $showStandings = StandingsVisibility::visible($competition);
+        $groupStage = $showStandings && $season !== null && $competition->type !== CompetitionType::League
             ? $this->catalog->groupStage($season->id)
             : null;
-
-        $tables = [];
-        foreach (self::CONTEXTS as $context => $side) {
-            $tables[$context] = $groupStage === null
-                ? LeagueTable::compute($finished, $side)
-                : $this->groupTables($groupStage, $finished, $side);
-        }
 
         $teams = $this->teamsFor($matches, $groupStage?->stageTeams->pluck('team_id')->all() ?? []);
         $locale = config('matchiq.ui_locale');
         $name = fn (int $teamId): string => $teams[$teamId]->localized('name', $locale);
 
-        $standingsByContext = array_map(
-            fn (array $table) => array_map(fn (array $row) => [
-                'pos' => $row['pos'],
-                'team' => $name($row['team_id']),
-                'team_id' => $row['team_id'],
-                'played' => $row['played'],
-                'wins' => $row['wins'],
-                'draws' => $row['draws'],
-                'losses' => $row['losses'],
-                'gf' => $row['gf'],
-                'ga' => $row['ga'],
-                'gd' => $row['gd'],
-                'pts' => $row['pts'],
-                'form' => $row['form'],
-                'zone' => null,
-            ] + ($groupStage === null ? [] : [
-                'group_id' => $row['group_id'],
-                'pen_wins' => $row['pen_wins'],
-                'pen_losses' => $row['pen_losses'],
-            ]), $table),
-            $tables,
-        );
+        $tables = ['overall' => [], 'home' => [], 'away' => []];
+        $standingsByContext = ['overall' => [], 'home' => [], 'away' => []];
+        if ($showStandings) {
+            foreach (self::CONTEXTS as $context => $side) {
+                $tables[$context] = $groupStage === null
+                    ? LeagueTable::compute($finished, $side)
+                    : $this->groupTables($groupStage, $finished, $side);
+            }
+
+            $standingsByContext = array_map(
+                fn (array $table) => array_map(fn (array $row) => [
+                    'pos' => $row['pos'],
+                    'team' => $name($row['team_id']),
+                    'team_id' => $row['team_id'],
+                    'played' => $row['played'],
+                    'wins' => $row['wins'],
+                    'draws' => $row['draws'],
+                    'losses' => $row['losses'],
+                    'gf' => $row['gf'],
+                    'ga' => $row['ga'],
+                    'gd' => $row['gd'],
+                    'pts' => $row['pts'],
+                    'form' => $row['form'],
+                    'zone' => null,
+                ] + ($groupStage === null ? [] : [
+                    'group_id' => $row['group_id'],
+                    'pen_wins' => $row['pen_wins'],
+                    'pen_losses' => $row['pen_losses'],
+                ]), $table),
+                $tables,
+            );
+        }
 
         $round = (int) ($finished->map(fn (FootballMatch $m) => $m->round?->number ?? 0)->max() ?? 0);
         $roundsTotal = $season?->rounds_total ?? (int) ($matches->map(fn (FootballMatch $m) => $m->round?->number ?? 0)->max() ?? 0);
 
-        $allMatches = $groupStage === null ? $standingsByContext['overall'] : array_map(
+        $allMatches = ! $showStandings ? [] : ($groupStage === null ? $standingsByContext['overall'] : array_map(
             fn (array $row) => ['team' => $name($row['team_id'])] + $row,
             LeagueTable::compute($finished),
+        ));
+        $leaders = $this->leaders(
+            $finished,
+            $showStandings ? ($groupStage === null ? $tables['overall'] : LeagueTable::compute($finished)) : [],
+            $teams,
+            $locale,
         );
-        $leaders = $this->leaders($finished, $groupStage === null ? $tables['overall'] : LeagueTable::compute($finished), $teams, $locale);
 
         return new TournamentShowResponse([
             'tournament' => $this->header($competition, $season, $matches, $finished, $tables['overall'], $standingsByContext['overall'], $round, $roundsTotal, $groupStage),
@@ -112,15 +122,18 @@ class BuildTournamentShow
                 'rounds_total' => $s->rounds_total,
             ])->values()->all(),
             'zones' => [],
+            'showStandings' => $showStandings,
             'standingsMode' => $groupStage === null ? 'league' : 'groups',
             'groupStage' => $groupStage === null ? null : $this->groupStagePayload($groupStage),
             'standings' => $standingsByContext['overall'],
             'standingsByContext' => $standingsByContext,
-            'teamForm' => $this->teamForm($finished, $standingsByContext['overall'], $name),
+            'teamForm' => $showStandings ? $this->teamForm($finished, $standingsByContext['overall'], $name) : [],
             'schedule' => $this->schedule($matches, $name),
             'results' => $this->results($finished, $name),
             'leaders' => $leaders['lists'] + $this->playerLeaders($finished, $teams, $locale),
-            'attackDefense' => $this->attackDefense($allMatches),
+            'attackDefense' => $showStandings ? $this->attackDefense($allMatches) : [
+                'best_attack' => [], 'best_defense' => [], 'worst_attack' => [], 'worst_defense' => [],
+            ],
             'teamStats' => $this->teamStats($finished, $name),
             'contribution' => ['overall' => $leaders['contribution'], 'home' => [], 'away' => []],
         ]);

@@ -30,6 +30,7 @@ class Competition extends Model
         'tier',
         'status',
         'ingest_enabled',
+        'show_standings',
         'sort_order',
         'logo_url',
     ];
@@ -44,6 +45,7 @@ class Competition extends Model
             'participant_type' => ParticipantType::class,
             'status' => CompetitionStatus::class,
             'ingest_enabled' => 'boolean',
+            // show_standings nullable: null = авто по StandingsVisibility::KNOCKOUT_ONLY_SLUGS; без boolean-cast, иначе null → false.
             'tier' => 'integer',
             'sort_order' => 'integer',
         ];

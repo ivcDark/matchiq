@@ -328,7 +328,7 @@ class ScheduleTest extends TestCase
         Competition::create(['slug' => 'russian-cup', 'name' => 'Cup', 'type' => 'cup']);
         foreach ([
             'fnl', 'champions-league', 'europa-league', 'conference-league', 'premier-league-gb-eng', 'laliga', 'bundesliga', 'serie-a',
-            'ligue-1', 'championship', 'coppa-italia', 'coupe-de-france', 'fa-cup', 'dfb-pokal',
+            'ligue-1', 'championship', 'coppa-italia', 'coupe-de-france', 'fa-cup', 'dfb-pokal', 'copa-del-rey',
         ] as $slug) {
             Competition::create(['slug' => $slug, 'name' => $slug, 'type' => 'league', 'status' => 'hidden']);
         }
@@ -336,7 +336,7 @@ class ScheduleTest extends TestCase
 
         $this->assertSame(
             [
-                'bundesliga', 'champions-league', 'championship', 'conference-league', 'coppa-italia', 'coupe-de-france', 'dfb-pokal',
+                'bundesliga', 'champions-league', 'championship', 'conference-league', 'copa-del-rey', 'coppa-italia', 'coupe-de-france', 'dfb-pokal',
                 'europa-league', 'fa-cup', 'fnl', 'laliga', 'ligue-1', 'premier-league', 'premier-league-gb-eng', 'russian-cup', 'serie-a',
             ],
             Competition::where('ingest_enabled', true)->orderBy('slug')->pluck('slug')->all(),
@@ -359,17 +359,29 @@ class ScheduleTest extends TestCase
         $this->assertSame(2, $championship->tier);
         $this->assertSame('Чемпионшип', $championship->name_i18n['ru']);
 
-        foreach (['coppa-italia' => 'Кубок Италии', 'coupe-de-france' => 'Кубок Франции', 'fa-cup' => 'Кубок Англии', 'dfb-pokal' => 'Кубок Германии'] as $slug => $ru) {
+        foreach ([
+            'coppa-italia' => 'Кубок Италии',
+            'coupe-de-france' => 'Кубок Франции',
+            'fa-cup' => 'Кубок Англии',
+            'dfb-pokal' => 'Кубок Германии',
+            'copa-del-rey' => 'Кубок Испании',
+        ] as $slug => $ru) {
             $cup = Competition::where('slug', $slug)->first();
             $this->assertSame(CompetitionStatus::Live, $cup->status, $slug);
             $this->assertSame('cup', $cup->type->value, $slug);
             $this->assertSame('domestic', $cup->scope->value, $slug);
             $this->assertSame($ru, $cup->name_i18n['ru'], $slug);
             $this->assertSame($ru, $cup->short_name_i18n['ru'], $slug);
+            $this->assertFalse((bool) $cup->show_standings, $slug);
         }
         $this->assertGreaterThan(
             Competition::where('slug', 'serie-a')->value('sort_order'),
             Competition::where('slug', 'coppa-italia')->value('sort_order'),
+        );
+        $this->assertSame(160, Competition::where('slug', 'copa-del-rey')->value('sort_order'));
+        $this->assertGreaterThan(
+            Competition::where('slug', 'dfb-pokal')->value('sort_order'),
+            Competition::where('slug', 'copa-del-rey')->value('sort_order'),
         );
     }
 

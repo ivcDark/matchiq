@@ -19,6 +19,7 @@ const props = defineProps({
     seasonKey: { type: String, default: '' },
     seasons: { type: Array, default: () => [] },
     zones: { type: Array, default: () => [] },
+    showStandings: { type: Boolean, default: true },
     standingsMode: { type: String, default: 'league' },
     groupStage: { type: Object, default: null },
     standings: { type: Array, default: () => [] },
@@ -32,14 +33,17 @@ const props = defineProps({
     contribution: { type: Object, default: () => ({}) },
 });
 
-const SECTIONS = [
+const ALL_SECTIONS = [
     { id: 'stats', label: 'Статистика' },
     { id: 'standings', label: 'Турнирная таблица' },
     { id: 'form', label: 'Форма команд' },
     { id: 'schedule', label: 'Расписание' },
     { id: 'results', label: 'Результаты' },
 ];
-const DEFAULT_SECTION = SECTIONS[0].id;
+const SECTIONS = computed(() =>
+    props.showStandings ? ALL_SECTIONS : ALL_SECTIONS.filter((s) => s.id !== 'standings' && s.id !== 'form'),
+);
+const DEFAULT_SECTION = 'stats';
 
 function sectionFromHash() {
     if (typeof window === 'undefined') {
@@ -47,7 +51,7 @@ function sectionFromHash() {
     }
     const id = window.location.hash.replace('#', '');
 
-    return SECTIONS.some((s) => s.id === id) ? id : DEFAULT_SECTION;
+    return SECTIONS.value.some((s) => s.id === id) ? id : DEFAULT_SECTION;
 }
 
 const section = ref(sectionFromHash());
@@ -211,13 +215,13 @@ const cards = computed(() => [
                 aria-labelledby="tt-tab-stats"
             >
                 <TournamentGroupStandings
-                    v-if="standingsMode === 'groups' && groupStage"
+                    v-if="showStandings && standingsMode === 'groups' && groupStage"
                     :round="tournament.round"
                     :stage="groupStage"
                     :tables="{ overall: standings }"
                 />
                 <TournamentStandings
-                    v-else
+                    v-else-if="showStandings"
                     :round="tournament.round"
                     :zones="zones"
                     :tables="{ overall: standings }"
@@ -230,6 +234,7 @@ const cards = computed(() => [
                 />
 
                 <TournamentAttackDefense
+                    v-if="showStandings"
                     title="Атака и защита"
                     :hint="`${tournament.name} · голы после ${tournament.round} тура`"
                     :data="attackDefense"

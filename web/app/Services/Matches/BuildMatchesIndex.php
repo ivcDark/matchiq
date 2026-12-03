@@ -2,6 +2,7 @@
 
 namespace App\Services\Matches;
 
+use App\Domains\Competitions\StandingsVisibility;
 use App\Domains\Matches\DayFilter;
 use App\Domains\Matches\LeagueSelection;
 use App\Domains\Matches\LeagueTable;
@@ -96,6 +97,7 @@ class BuildMatchesIndex
     {
         $empty = [
             'league' => null,
+            'showStandings' => false,
             'standings' => [],
             'scorers' => [],
             'hotScorers' => $hotScorers,
@@ -106,27 +108,31 @@ class BuildMatchesIndex
             return $empty;
         }
 
+        $showStandings = StandingsVisibility::visible($competition);
         $season = $this->matches->currentSeason($competition->id);
         if ($season === null) {
-            return ['league' => $this->widgetLeague($competition)] + $empty;
+            return ['league' => $this->widgetLeague($competition), 'showStandings' => $showStandings] + $empty;
         }
 
         $locale = config('matchiq.ui_locale');
-        $table = array_slice(
-            LeagueTable::compute($this->matches->finishedInSeason($season->id)),
-            0,
-            self::STANDINGS_WIDGET_ROWS,
-        );
-        $teams = $this->matches->teamsByIds(array_column($table, 'team_id'));
+        $standings = [];
+        if ($showStandings) {
+            $table = array_slice(
+                LeagueTable::compute($this->matches->finishedInSeason($season->id)),
+                0,
+                self::STANDINGS_WIDGET_ROWS,
+            );
+            $teams = $this->matches->teamsByIds(array_column($table, 'team_id'));
 
-        $standings = array_map(fn (array $row) => [
-            'pos' => $row['pos'],
-            'team' => $teams[$row['team_id']]->localized('name', $locale),
-            'team_id' => $row['team_id'],
-            'played' => $row['played'],
-            'gd' => $row['gd'],
-            'pts' => $row['pts'],
-        ], $table);
+            $standings = array_map(fn (array $row) => [
+                'pos' => $row['pos'],
+                'team' => $teams[$row['team_id']]->localized('name', $locale),
+                'team_id' => $row['team_id'],
+                'played' => $row['played'],
+                'gd' => $row['gd'],
+                'pts' => $row['pts'],
+            ], $table);
+        }
 
         $scorers = [];
         foreach ($this->matches->topScorers($season->id, self::SCORERS_WIDGET_ROWS) as $i => $row) {
@@ -140,6 +146,7 @@ class BuildMatchesIndex
 
         return [
             'league' => $this->widgetLeague($competition),
+            'showStandings' => $showStandings,
             'standings' => $standings,
             'scorers' => $scorers,
             'hotScorers' => $hotScorers,

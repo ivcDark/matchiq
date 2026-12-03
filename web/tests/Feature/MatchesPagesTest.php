@@ -284,6 +284,7 @@ class MatchesPagesTest extends TestCase
                 ->has('matches', 1)
                 ->where('matches.0.form_home', ['В', 'Н'])
                 ->where('matches.0.form_away', ['Н'])
+                ->where('widgets.showStandings', true)
                 ->has('widgets.standings', 3)
                 ->where('widgets.standings.0.team', 'Зенит')
                 ->where('widgets.standings.0.team_id', $this->teams['zenit']->id)
@@ -296,6 +297,57 @@ class MatchesPagesTest extends TestCase
                 ->where('widgets.hotScorers', [])
                 ->where('widgets.leadingScorers', [])
                 ->missing('widgets.news'));
+    }
+
+    public function test_knockout_cup_hides_standings_widget_and_match_table(): void
+    {
+        $cup = Competition::create([
+            'country_id' => $this->country->id,
+            'slug' => 'copa-del-rey',
+            'name' => 'Copa del Rey',
+            'name_i18n' => ['ru' => 'Кубок Испании'],
+            'short_name' => 'Copa',
+            'short_name_i18n' => ['ru' => 'Кубок Испании'],
+            'type' => CompetitionType::Cup,
+            'status' => CompetitionStatus::Live,
+            'sort_order' => 160,
+        ]);
+        $season = Season::create([
+            'competition_id' => $cup->id, 'label' => '2026-2027', 'slug' => '2026-2027', 'is_current' => true,
+        ]);
+        $stage = Stage::create([
+            'season_id' => $season->id, 'name' => 'Knockout', 'type' => StageType::Knockout, 'has_standings' => false,
+        ]);
+        $round = Round::create(['stage_id' => $stage->id, 'number' => 1, 'type' => 'knockout_round']);
+
+        FootballMatch::create([
+            'competition_id' => $cup->id, 'season_id' => $season->id, 'stage_id' => $stage->id, 'round_id' => $round->id,
+            'home_team_id' => $this->teams['zenit']->id, 'away_team_id' => $this->teams['spartak']->id,
+            'kickoff_at' => '2026-11-01 16:00:00', 'status' => MatchStatus::Finished, 'home_goals' => 2, 'away_goals' => 1,
+        ]);
+        $live = FootballMatch::create([
+            'competition_id' => $cup->id, 'season_id' => $season->id, 'stage_id' => $stage->id, 'round_id' => $round->id,
+            'home_team_id' => $this->teams['zenit']->id, 'away_team_id' => $this->teams['cska']->id,
+            'kickoff_at' => '2026-11-27 16:00:00', 'status' => MatchStatus::Scheduled,
+        ]);
+
+        $this->get('/?league=copa-del-rey')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('widgets.league.id', 'copa-del-rey')
+                ->where('widgets.showStandings', false)
+                ->where('widgets.standings', []));
+
+        $this->get('/matches/'.$live->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('standings', []));
+
+        $this->get('/tournaments/'.$cup->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('showStandings', false)
+                ->where('standings', [])
+                ->where('standingsByContext.overall', []));
     }
 
     public function test_index_scorers_widget_counts_goals_from_events(): void
