@@ -151,12 +151,23 @@ const compareViews = [
     },
 ];
 
-/** tournament | last5 | last10 */
+/** tournament | last5 | last10 — только домашние хозяев / гостевые гостей */
 const homeAwaySample = ref('tournament');
 const homeAwaySamples = [
     { id: 'tournament', label: 'В турнире' },
-    { id: 'last5', label: '5 матчей' },
-    { id: 'last10', label: '10 матчей' },
+    { id: 'last5', label: '5 дома/в гостях' },
+    { id: 'last10', label: '10 дома/в гостях' },
+];
+
+const HOME_AWAY_METRICS = [
+    { key: 'gf', label: 'Забито' },
+    { key: 'ga', label: 'Пропущено' },
+    { key: 'xg', label: 'xG' },
+    { key: 'corners', label: 'Угловые' },
+    { key: 'yellows', label: 'ЖК' },
+    { key: 'sot', label: 'Удары в створ' },
+    { key: 'fouls', label: 'Фолы' },
+    { key: 'offsides', label: 'Офсайды' },
 ];
 
 const activeHomeAway = computed(() => {
@@ -167,6 +178,31 @@ const activeHomeAway = computed(() => {
     // fallback на старую плоскую форму { home, away }
     if (bag.home && bag.away) return bag;
     return null;
+});
+
+/** Строки сравнения: метка по центру, значения слева/справа */
+const homeAwayRows = computed(() => {
+    const sample = activeHomeAway.value;
+    if (!sample?.home || !sample?.away) return [];
+
+    return HOME_AWAY_METRICS.map((metric) => {
+        const home = sample.home[metric.key];
+        const away = sample.away[metric.key];
+        const homeNum = typeof home === 'number' ? home : null;
+        const awayNum = typeof away === 'number' ? away : null;
+        const max = Math.max(homeNum ?? 0, awayNum ?? 0, 0.01);
+
+        return {
+            key: metric.key,
+            label: metric.label,
+            home: homeNum,
+            away: awayNum,
+            homeLead: homeNum != null && awayNum != null && homeNum > awayNum,
+            awayLead: homeNum != null && awayNum != null && awayNum > homeNum,
+            homeWidth: homeNum == null ? '0%' : barWidth(homeNum, max),
+            awayWidth: awayNum == null ? '0%' : barWidth(awayNum, max),
+        };
+    });
 });
 
 /** all | rpl | cup */
@@ -1385,7 +1421,7 @@ function loginHref() {
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Последние 5 матчей</h2>
                     <PanelHelp
-                        text="Средние показатели команд за 5 матчей. Цвета — хозяева и гости; шкала заполняется от типичной нормы метрики."
+                        text="Средние за последние 5 матчей на любых площадках (дома и в гостях). Это не то же самое, что блок «Дома / в гостях» ниже — там только домашние хозяев и гостевые гостей. Цвета — команды; шкала от типичной нормы метрики."
                     />
                 </div>
 
@@ -1559,7 +1595,7 @@ function loginHref() {
                 </template>
             </section>
 
-            <!-- Extra: home/away splits -->
+            <!-- Extra: home/away splits — сравнение в одну колонку строк -->
             <section
                 class="miq-panel animate-miq-fade-up"
                 aria-label="Дома и в гостях"
@@ -1567,7 +1603,7 @@ function loginHref() {
                 <div class="miq-panel-head">
                     <h2 class="miq-panel-title">Дома / в гостях</h2>
                     <PanelHelp
-                        text="Средние показатели хозяев дома и гостей в гостях. Выборку меняют вкладки «В турнире / 5 / 10 матчей»."
+                        text="Только домашние матчи хозяев и гостевые матчи гостей. Вкладки: все такие в турнире / последние 5 / последние 10. Не путать с «Последние 5 матчей» выше — там любые площадки."
                     />
                 </div>
 
@@ -1576,7 +1612,7 @@ function loginHref() {
                     <div
                         class="inline-flex max-w-full flex-wrap rounded-md border border-miq-line/80 bg-white/60 p-0.5"
                         role="tablist"
-                        aria-label="Выборка средних"
+                        aria-label="Выборка средних: дома хозяев / в гостях гостей"
                     >
                         <button
                             v-for="s in homeAwaySamples"
@@ -1593,50 +1629,43 @@ function loginHref() {
                     </div>
                 </div>
 
-                <div class="grid gap-3 px-3.5 py-3.5 sm:grid-cols-2">
-                    <div
-                        v-for="side in [activeHomeAway.home, activeHomeAway.away]"
-                        :key="side.team + side.context + homeAwaySample"
-                        class="miq-split-card"
-                    >
-                        <p class="text-xs font-bold uppercase tracking-wide text-miq-muted">
-                            {{ side.team }} · {{ side.context }}
-                        </p>
-                        <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">Забито</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.gf) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">Пропущено</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.ga) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">xG</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.xg) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">Угловые</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.corners) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">ЖК</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.yellows) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">Удары в створ</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.sot) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">Фолы</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.fouls) }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-[10px] uppercase tracking-wide text-miq-muted">Офсайды</dt>
-                                <dd class="font-semibold tabular-nums text-miq-ink">{{ formatStat(side.offsides) }}</dd>
-                            </div>
-                        </dl>
+                <div class="miq-ha-compare" :key="homeAwaySample">
+                    <div class="miq-ha-compare-head">
+                        <span class="miq-ha-compare-side is-team-home">
+                            <span class="miq-ha-compare-team">{{ activeHomeAway.home.team }}</span>
+                            <span class="miq-ha-compare-ctx">{{ activeHomeAway.home.context }}</span>
+                        </span>
+                        <span class="miq-ha-compare-mid" aria-hidden="true">vs</span>
+                        <span class="miq-ha-compare-side is-team-away">
+                            <span class="miq-ha-compare-team">{{ activeHomeAway.away.team }}</span>
+                            <span class="miq-ha-compare-ctx">{{ activeHomeAway.away.context }}</span>
+                        </span>
                     </div>
+                    <ul class="miq-ha-compare-list">
+                        <li
+                            v-for="row in homeAwayRows"
+                            :key="`ha-${homeAwaySample}-${row.key}`"
+                            class="miq-ha-compare-row"
+                        >
+                            <span
+                                class="miq-ha-compare-num is-left tabular-nums"
+                                :class="{ 'is-lead': row.homeLead, 'is-trail': row.awayLead }"
+                            >{{ formatStat(row.home) }}</span>
+                            <div class="miq-ha-compare-bars" aria-hidden="true">
+                                <div class="miq-ha-compare-bar is-left">
+                                    <span class="is-team-home" :style="{ width: row.homeWidth }" />
+                                </div>
+                                <span class="miq-ha-compare-label">{{ row.label }}</span>
+                                <div class="miq-ha-compare-bar is-right">
+                                    <span class="is-team-away" :style="{ width: row.awayWidth }" />
+                                </div>
+                            </div>
+                            <span
+                                class="miq-ha-compare-num is-right tabular-nums"
+                                :class="{ 'is-lead': row.awayLead, 'is-trail': row.homeLead }"
+                            >{{ formatStat(row.away) }}</span>
+                        </li>
+                    </ul>
                 </div>
                 </template>
                 <p v-else class="miq-block-empty"><strong>Нет данных</strong> — нужно догрузить</p>

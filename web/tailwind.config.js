@@ -34,7 +34,7 @@ export default {
             },
             fontFamily: {
                 sans: ['Manrope', ...defaultTheme.fontFamily.sans],
-                display: ['Syne', ...defaultTheme.fontFamily.sans],
+                display: ['Manrope', ...defaultTheme.fontFamily.sans],
             },
             maxWidth: {
                 home: '72rem',

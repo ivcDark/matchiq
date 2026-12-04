@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+    --miq-font-sans: Manrope, ui-sans-serif, system-ui, sans-serif;
+    --miq-font-display: Manrope, ui-sans-serif, system-ui, sans-serif;
     --miq-ink: #0d2b1d;
     --miq-ink-soft: #2a4638;
     --miq-muted: #5c7367;
@@ -52,7 +54,7 @@
     body {
         color: var(--miq-ink);
         background-color: var(--miq-mist);
-        font-family: Manrope, ui-sans-serif, system-ui, sans-serif;
+        font-family: var(--miq-font-sans);
     }
 
     ::selection {
@@ -92,23 +94,23 @@
     }
 
     .miq-brand {
-        font-family: Syne, ui-sans-serif, system-ui, sans-serif;
-        font-weight: 700;
-        letter-spacing: -0.04em;
+        font-family: var(--miq-font-display);
+        font-weight: 800;
+        letter-spacing: -0.03em;
         line-height: 0.95;
     }
 
     .miq-display {
-        font-family: Syne, ui-sans-serif, system-ui, sans-serif;
-        letter-spacing: -0.03em;
+        font-family: var(--miq-font-display);
+        letter-spacing: -0.02em;
     }
 
     /**
-     * Крупные цифры: Manrope + lining/tabular (не Syne old-style).
+     * Крупные цифры: Manrope + lining/tabular.
      * Для вероятностей, счёта, %, оценок, плиток статистики.
      */
     .num-display {
-        font-family: Manrope, ui-sans-serif, system-ui, sans-serif;
+        font-family: var(--miq-font-sans);
         font-weight: 800;
         letter-spacing: -0.02em;
         font-variant-numeric: lining-nums tabular-nums;
@@ -1988,6 +1990,111 @@
         background: color-mix(in srgb, white 75%, var(--miq-mist));
     }
 
+    /* Дома / в гостях: сравнение средних в одну колонку строк */
+    .miq-ha-compare {
+        @apply px-3 pb-3.5 pt-2.5;
+    }
+
+    .miq-ha-compare-head {
+        @apply mb-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2 border-b pb-2;
+        border-color: color-mix(in srgb, var(--miq-line) 70%, transparent);
+    }
+
+    .miq-ha-compare-side {
+        @apply flex min-w-0 flex-col gap-0.5;
+    }
+
+    .miq-ha-compare-side.is-team-home {
+        @apply items-start text-left;
+    }
+
+    .miq-ha-compare-side.is-team-away {
+        @apply items-end text-right;
+    }
+
+    .miq-ha-compare-team {
+        @apply truncate text-[13px] font-bold leading-tight text-miq-ink sm:text-sm;
+    }
+
+    .miq-ha-compare-side.is-team-home .miq-ha-compare-team {
+        color: var(--miq-team-home-ink);
+    }
+
+    .miq-ha-compare-side.is-team-away .miq-ha-compare-team {
+        color: var(--miq-team-away-ink);
+    }
+
+    .miq-ha-compare-ctx {
+        @apply text-[10px] font-semibold uppercase tracking-wide text-miq-muted;
+    }
+
+    .miq-ha-compare-mid {
+        @apply pb-0.5 text-[10px] font-bold uppercase tracking-wider text-miq-muted;
+    }
+
+    .miq-ha-compare-list {
+        @apply flex flex-col;
+    }
+
+    .miq-ha-compare-row {
+        @apply grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-1.5 py-2 sm:grid-cols-[3.25rem_minmax(0,1fr)_3.25rem] sm:gap-2;
+        border-bottom: 1px solid color-mix(in srgb, var(--miq-line) 40%, transparent);
+    }
+
+    .miq-ha-compare-row:last-child {
+        border-bottom: 0;
+    }
+
+    .miq-ha-compare-num {
+        @apply text-[13px] font-bold leading-none text-miq-ink sm:text-sm;
+    }
+
+    .miq-ha-compare-num.is-left {
+        @apply text-right;
+    }
+
+    .miq-ha-compare-num.is-right {
+        @apply text-left;
+    }
+
+    .miq-ha-compare-num.is-lead {
+        color: var(--miq-cmp-lead-ink);
+    }
+
+    .miq-ha-compare-num.is-trail {
+        color: var(--miq-muted);
+    }
+
+    .miq-ha-compare-bars {
+        @apply grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-1.5;
+    }
+
+    .miq-ha-compare-label {
+        @apply max-w-[6.5rem] truncate text-center text-[10px] font-semibold uppercase tracking-wide text-miq-muted sm:max-w-none sm:text-[11px];
+    }
+
+    .miq-ha-compare-bar {
+        @apply flex h-2 overflow-hidden rounded-full;
+        background: color-mix(in srgb, var(--miq-mist-deep) 75%, white);
+    }
+
+    .miq-ha-compare-bar.is-left {
+        @apply justify-end;
+    }
+
+    .miq-ha-compare-bar span {
+        @apply block h-full rounded-full;
+        transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .miq-ha-compare-bar span.is-team-home {
+        background: var(--miq-team-home);
+    }
+
+    .miq-ha-compare-bar span.is-team-away {
+        background: var(--miq-team-away);
+    }
+
     .miq-table-highlight {
         background: color-mix(in srgb, var(--miq-lime) 22%, white);
     }
@@ -3713,7 +3820,8 @@
     }
 
     .miq-club-table tbody tr:hover {
-        background: color-mix(in srgb, var(--miq-lime) 18%, white);
+        --tt-bg: color-mix(in srgb, var(--miq-lime) 18%, white);
+        background: var(--tt-bg);
     }
 
     .miq-club-table tbody tr.miq-club-group,
@@ -4552,19 +4660,31 @@
     }
 
     .miq-hm-team {
-        @apply flex min-w-0 items-center gap-1.5 text-[14px] font-semibold leading-tight text-miq-ink sm:text-[15px];
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 5.5rem auto;
+        align-items: center;
+        column-gap: 0.375rem;
+        @apply min-w-0 text-[14px] font-semibold leading-tight text-miq-ink sm:text-[15px];
     }
 
     .miq-hm-team .miq-team-name {
-        flex: 0 1 auto;
+        min-width: 0;
     }
 
+    /* Одна колонка формы у обеих команд; палочки ≈ 80% стороны лого (20px → 16px) */
     .miq-hm-team .miq-form-sticks {
-        @apply ml-0.5;
+        @apply w-full justify-end gap-[2px];
+        min-width: 0;
+        min-height: 14px;
+    }
+
+    .miq-hm-team .miq-form-stick {
+        width: 16px;
+        height: 14px;
     }
 
     .miq-hm-goals {
-        @apply num-display ml-auto w-5 shrink-0 text-right text-[15px] leading-none text-miq-ink sm:text-base;
+        @apply num-display w-5 shrink-0 text-right text-[15px] leading-none text-miq-ink sm:text-base;
     }
 
     .miq-hm-goals.is-live {

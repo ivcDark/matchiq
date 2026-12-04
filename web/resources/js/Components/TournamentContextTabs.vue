@@ -4,7 +4,7 @@ import { computed } from 'vue';
 const props = defineProps({
     modelValue: { type: String, required: true },
     label: { type: String, default: 'Просмотр' },
-    overallLabel: { type: String, default: 'В целом' },
+    overallLabel: { type: String, default: 'Все' },
 });
 
 defineEmits(['update:modelValue']);

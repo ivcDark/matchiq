@@ -1299,10 +1299,10 @@ onMounted(() => {
                                                             <TeamLogo :src="t.logo" :name="t.name" :size="20" />
                                                             <span class="miq-team-name miq-display" :title="t.name">{{ t.name }}</span>
                                                             <span
-                                                                v-if="t.form.length"
                                                                 class="miq-form-sticks"
                                                                 role="img"
-                                                                :aria-label="formAriaLabel(t.form, t.side)"
+                                                                :aria-label="t.form.length ? formAriaLabel(t.form, t.side) : undefined"
+                                                                :aria-hidden="t.form.length ? undefined : 'true'"
                                                             >
                                                                 <span
                                                                     v-for="(result, idx) in t.form"
