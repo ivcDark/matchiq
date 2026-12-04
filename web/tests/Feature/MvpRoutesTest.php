@@ -107,7 +107,8 @@ class MvpRoutesTest extends TestCase
                 ->where('frequentEvents.3.label', 'Угловые')
                 ->where('frequentEvents.4.label', 'ЖК')
                 ->has('frequentEvents.0.items.0.count')
-                ->has('frequentEvents.0.items.0.accuracy'));
+                ->has('frequentEvents.0.items.0.accuracy')
+                ->where('picks', []));
     }
 
     public function test_mock_user_profile_rank_matches_mock_leaderboard(): void
@@ -148,7 +149,12 @@ class MvpRoutesTest extends TestCase
                 ->where('profile.id', $user->id)
                 ->where('profile.nick', 'Новичок Вася')
                 ->where('profile.is_me', true)
-                ->where('profile.registered_at', $user->created_at->toDateString()));
+                ->where('profile.registered_at', $user->created_at->toDateString())
+                ->where('profile.rank', null)
+                ->where('profile.points', 0)
+                ->where('picks', [])
+                ->has('ratings', 4)
+                ->missing('profile.email'));
 
         $this->flushSession();
         $this->app['auth']->forgetGuards();

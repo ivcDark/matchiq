@@ -1,12 +1,13 @@
 <script setup>
 import PlayerAvatar from '@/Components/PlayerAvatar.vue';
 import SeasonNote from '@/Components/SeasonNote.vue';
-import { Link } from '@inertiajs/vue3';
+import { formatPoints, pickStatusText } from '@/lib/rating';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 /**
- * Общий шаблон профиля игрока: /users/{ник}, позже — /me.
- * Данные приходят одним контрактом (profile, ratings, championships, bestPick, frequentEvents).
+ * Общий шаблон профиля игрока: /users/{id}.
+ * Данные: сводка рейтинга + история picks (без приватных полей и настроек).
  */
 const props = defineProps({
     profile: { type: Object, required: true },
@@ -15,8 +16,10 @@ const props = defineProps({
     championships: { type: Array, default: () => [] },
     bestPick: { type: Object, default: null },
     frequentEvents: { type: Array, default: () => [] },
+    picks: { type: Array, default: () => [] },
 });
 
+const page = usePage();
 const activeCategory = ref(props.frequentEvents[0]?.id ?? null);
 
 const currentCategory = computed(
@@ -32,6 +35,7 @@ const maxChampionshipPicks = computed(() =>
 );
 
 function formatNumber(n) {
+    if (n === null || n === undefined) return '—';
     return new Intl.NumberFormat('ru-RU').format(n);
 }
 
@@ -39,6 +43,39 @@ function hitTone(accuracy) {
     if (accuracy >= 55) return 'is-good';
     if (accuracy < 45) return 'is-bad';
     return 'is-mid';
+}
+
+function statusClass(status) {
+    return {
+        'is-won': status === 'won',
+        'is-lost': status === 'lost',
+        'is-pending': status === 'pending',
+    };
+}
+
+function formatKickoff(iso) {
+    if (!iso) return '';
+    return new Intl.DateTimeFormat('ru-RU', {
+        timeZone: page.props.appTimezone || 'Europe/Moscow',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(new Date(iso));
+}
+
+function pointsLabel(pick) {
+    if (pick.status === 'won') return formatPoints(pick.points);
+    if (pick.status === 'lost') return '0';
+    return '—';
+}
+
+function tileMeta(r) {
+    if (!r.picks) return 'нет прогнозов';
+    if (r.accuracy === null || r.accuracy === undefined) {
+        return `${r.correct} из ${r.picks}`;
+    }
+    return `${r.correct} из ${r.picks} · ${r.accuracy}%`;
 }
 </script>
 
@@ -65,8 +102,11 @@ function hitTone(accuracy) {
                 <div>
                     <dt>Место</dt>
                     <dd class="num-display">
-                        {{ profile.rank }}
-                        <span class="miq-up-of">из {{ formatNumber(profile.total_players) }}</span>
+                        <template v-if="profile.rank">
+                            {{ profile.rank }}
+                            <span class="miq-up-of">из {{ formatNumber(profile.total_players) }}</span>
+                        </template>
+                        <template v-else>—</template>
                     </dd>
                 </div>
                 <div>
@@ -74,6 +114,53 @@ function hitTone(accuracy) {
                     <dd class="num-display is-points">{{ formatNumber(profile.points) }}</dd>
                 </div>
             </dl>
+        </section>
+
+        <section class="miq-panel" aria-labelledby="up-picks">
+            <div class="miq-panel-head">
+                <h2 id="up-picks" class="miq-panel-title">Ставки</h2>
+            </div>
+
+            <p v-if="picks.length === 0" class="p-6 text-center text-sm text-miq-muted">
+                Пока нет выбранных событий.
+            </p>
+
+            <ul v-else class="divide-y divide-miq-line/50">
+                <li
+                    v-for="pick in picks"
+                    :key="pick.id"
+                    class="flex items-start justify-between gap-3 px-3.5 py-3"
+                >
+                    <div class="min-w-0">
+                        <Link
+                            :href="route('matches.show', pick.match_id)"
+                            class="block truncate text-sm font-semibold text-miq-ink hover:underline"
+                        >
+                            {{ pick.match }}
+                        </Link>
+                        <p class="mt-0.5 truncate text-xs text-miq-muted">
+                            <span v-if="pick.league">{{ pick.league }} · </span>
+                            {{ pick.market }} · {{ pick.event }}
+                        </p>
+                        <p class="mt-0.5 text-xs text-miq-muted">
+                            Вероятность на момент выбора:
+                            <span class="font-semibold text-miq-ink-soft">{{ pick.probability }}%</span>
+                            <span v-if="pick.kickoff_at"> · {{ formatKickoff(pick.kickoff_at) }}</span>
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p
+                            class="num-display text-lg"
+                            :class="pick.status === 'won' ? 'text-miq-pitch-deep' : 'text-miq-muted'"
+                        >
+                            {{ pointsLabel(pick) }}
+                        </p>
+                        <p class="miq-pick-status" :class="statusClass(pick.status)">
+                            {{ pickStatusText({ status: pick.status, points: pick.points }) }}
+                        </p>
+                    </div>
+                </li>
+            </ul>
         </section>
 
         <section class="miq-panel" aria-labelledby="up-rating">
@@ -98,13 +185,16 @@ function hitTone(accuracy) {
                         <span v-if="r.caption" class="miq-up-tile-caption">{{ r.caption }}</span>
                     </div>
                     <div class="num-display miq-up-tile-rank">
-                        <span class="miq-up-hash">№</span>{{ r.rank }}
+                        <template v-if="r.rank">
+                            <span class="miq-up-hash">№</span>{{ r.rank }}
+                        </template>
+                        <template v-else>—</template>
                     </div>
                     <div class="num-display miq-up-tile-points">
                         {{ formatNumber(r.points) }} <span>очков</span>
                     </div>
                     <div class="miq-up-tile-meta">
-                        {{ r.correct }} из {{ r.picks }} · {{ r.accuracy }}%
+                        {{ tileMeta(r) }}
                     </div>
                 </div>
             </div>
@@ -142,10 +232,17 @@ function hitTone(accuracy) {
                 </div>
                 <div v-if="bestPick" class="miq-up-best">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="miq-league-badge">{{ bestPick.league }}</span>
+                        <span v-if="bestPick.league" class="miq-league-badge">{{ bestPick.league }}</span>
                         <span class="text-xs text-miq-muted">{{ bestPick.date_label }}</span>
                     </div>
-                    <div class="mt-2 text-base font-semibold text-miq-ink">{{ bestPick.match }}</div>
+                    <Link
+                        v-if="bestPick.match_id"
+                        :href="route('matches.show', bestPick.match_id)"
+                        class="mt-2 block text-base font-semibold text-miq-ink hover:underline"
+                    >
+                        {{ bestPick.match }}
+                    </Link>
+                    <div v-else class="mt-2 text-base font-semibold text-miq-ink">{{ bestPick.match }}</div>
                     <div class="mt-0.5 text-sm text-miq-ink-soft">
                         {{ bestPick.market }}: <strong>{{ bestPick.event }}</strong>
                     </div>
@@ -156,7 +253,7 @@ function hitTone(accuracy) {
                         </div>
                         <div>
                             <dt>Коэффициент</dt>
-                            <dd class="num-display">{{ bestPick.odds.toFixed(2) }}</dd>
+                            <dd class="num-display">{{ Number(bestPick.odds).toFixed(2) }}</dd>
                         </div>
                         <div>
                             <dt>Очки</dt>
@@ -173,7 +270,12 @@ function hitTone(accuracy) {
                 <h2 id="up-events" class="miq-panel-title">Самые частые события</h2>
             </div>
             <div class="px-3.5 pb-3.5 pt-3">
-                <div class="miq-up-cat-tabs" role="tablist" aria-label="Категория событий">
+                <div
+                    v-if="frequentEvents.length"
+                    class="miq-up-cat-tabs"
+                    role="tablist"
+                    aria-label="Категория событий"
+                >
                     <button
                         v-for="c in frequentEvents"
                         :key="c.id"

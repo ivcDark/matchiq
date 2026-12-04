@@ -2,7 +2,7 @@
 
 namespace App\Services\Users;
 
-use App\Http\Responses\Matches\MatchMarketsPayload;
+use App\Http\Responses\Users\UserPicksPayload;
 use App\Models\User;
 use App\Repositories\PickRepository;
 
@@ -36,29 +36,7 @@ final class BuildMeShow
                     ->values()
                     ->all(),
             ],
-            'picks' => $history->map(function ($pick) use ($locale) {
-                $view = MatchMarketsPayload::userPick($pick, null, $locale);
-                $match = $pick->match;
-                $competition = $match?->competition;
-                $league = $competition === null
-                    ? null
-                    : ($competition->localized('short_name', $locale) ?: $competition->localized('name', $locale));
-
-                return [
-                    'id' => $pick->id,
-                    'match_id' => $pick->match_id,
-                    'match' => $match === null
-                        ? 'Матч'
-                        : $match->homeTeam->localized('name', $locale).' — '.$match->awayTeam->localized('name', $locale),
-                    'league' => $league,
-                    'kickoff_at' => $match?->kickoff_at?->toIso8601String(),
-                    'event' => $view['label'],
-                    'market' => $view['market'],
-                    'probability' => (int) round((float) $pick->probability_at_pick * 100),
-                    'status' => $pick->status->value,
-                    'points' => $pick->points,
-                ];
-            })->values()->all(),
+            'picks' => UserPicksPayload::list($history, $locale),
         ];
     }
 }

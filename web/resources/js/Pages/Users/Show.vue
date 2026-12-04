@@ -10,6 +10,7 @@ defineProps({
     championships: { type: Array, default: () => [] },
     bestPick: { type: Object, default: null },
     frequentEvents: { type: Array, default: () => [] },
+    picks: { type: Array, default: () => [] },
 });
 </script>
 
@@ -24,6 +25,7 @@ defineProps({
             :championships="championships"
             :best-pick="bestPick"
             :frequent-events="frequentEvents"
+            :picks="picks"
         />
     </AppLayout>
 </template>

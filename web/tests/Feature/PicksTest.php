@@ -320,4 +320,37 @@ class PicksTest extends TestCase
             ->where('picks.0.match', 'Зенит — Спартак')
             ->where('picks.0.status', 'won'));
     }
+
+    public function test_public_user_profile_lists_live_picks_without_private_fields(): void
+    {
+        $user = User::factory()->create(['name' => 'public_tipster']);
+        $this->place($user, $this->outcome('btts', 'yes'));
+        $this->match->update(['status' => MatchStatus::Finished, 'home_goals' => 1, 'away_goals' => 1]);
+        $this->artisan('picks:resolve');
+
+        $points = Pick::sole()->points;
+
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
+        $this->get('/users/'.$user->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Users/Show')
+                ->where('profile.id', $user->id)
+                ->where('profile.nick', 'public_tipster')
+                ->where('profile.is_me', false)
+                ->where('profile.points', $points)
+                ->where('profile.rank', 1)
+                ->has('picks', 1)
+                ->where('picks.0.match', 'Зенит — Спартак')
+                ->where('picks.0.league', 'РПЛ')
+                ->where('picks.0.status', 'won')
+                ->where('picks.0.points', $points)
+                ->where('bestPick.match', 'Зенит — Спартак')
+                ->where('bestPick.points', $points)
+                ->where('championships.0.name', 'РПЛ')
+                ->missing('profile.email')
+                ->missing('profile.has_password'));
+    }
 }

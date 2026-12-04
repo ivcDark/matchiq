@@ -102,7 +102,7 @@ class PickRepository
         return $marketTypeId.'|'.($line === null ? '' : number_format($line, 2, '.', '')).'|'.$outcomeKey;
     }
 
-    /** История picks пользователя для `/me` (без void), новые сверху. */
+    /** История picks пользователя для `/me` и `/users/{id}` (без void), новые сверху. */
     public function activeHistoryForUser(int $userId, int $limit = self::ME_HISTORY_LIMIT): Collection
     {
         return Pick::query()
