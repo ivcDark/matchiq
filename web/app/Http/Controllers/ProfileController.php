@@ -3,46 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\Users\UpdateUserProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
-    public function edit(Request $request): Response
+    /** Старый Breeze `/profile` → вкладка настроек на `/me`. */
+    public function edit(): RedirectResponse
     {
-        return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
-            'status' => session('status'),
-        ]);
+        return Redirect::route('me', ['tab' => 'settings']);
     }
 
-    /**
-     * Update the user's profile information.
-     */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    /** Обновить ник/email. */
+    public function update(ProfileUpdateRequest $request, UpdateUserProfile $update): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $update->handle($request->user(), $request->validated());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->save();
-
-        return Redirect::route('profile.edit');
+        return Redirect::route('me', ['tab' => 'settings'])
+            ->with('status', 'Данные профиля сохранены.');
     }
 
-    /**
-     * Delete the user's account.
-     */
+    /** Удалить аккаунт. */
     public function destroy(Request $request): RedirectResponse
     {
         $request->validate([

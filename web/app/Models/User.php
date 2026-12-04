@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -47,5 +48,22 @@ class User extends Authenticatable
     public function leaderboardEntries(): HasMany
     {
         return $this->hasMany(LeaderboardEntry::class);
+    }
+
+    /** Есть ли у аккаунта локальный пароль (у чистого OAuth его может не быть). */
+    public function hasPassword(): bool
+    {
+        $password = $this->attributes['password'] ?? null;
+
+        return is_string($password) && $password !== '';
+    }
+
+    public function passwordMatches(string $plain): bool
+    {
+        if (! $this->hasPassword()) {
+            return false;
+        }
+
+        return Hash::check($plain, $this->attributes['password']);
     }
 }

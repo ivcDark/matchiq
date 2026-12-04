@@ -85,10 +85,11 @@ class SocialAuthController extends Controller
             }
 
             if (! $user) {
+                // OAuth-only: без локального пароля (задать можно в /me → Настройки).
                 $user = User::create([
                     'name' => $this->uniqueLogin($this->loginBase($email, $driver, $providerId)),
                     'email' => $this->resolveEmail($email, $driver, $providerId),
-                    'password' => Str::password(32), // cast `hashed` на User
+                    'password' => null,
                 ]);
             }
 

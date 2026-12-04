@@ -5040,6 +5040,14 @@
     .miq-pick-status.is-won {
         color: var(--miq-pitch-deep);
     }
+
+    .miq-pick-status.is-lost {
+        color: var(--miq-muted);
+    }
+
+    .miq-pick-status.is-pending {
+        color: var(--miq-warn);
+    }
 }
 
 @layer components {

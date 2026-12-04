@@ -6,9 +6,11 @@ use App\Enums\PickStatus;
 use App\Models\Pick;
 use Illuminate\Support\Collection;
 
-/** Чтение picks для страницы матча (запись — в Services/Picks). */
+/** Чтение picks для страницы матча и профиля (запись — в Services/Picks). */
 class PickRepository
 {
+    public const ME_HISTORY_LIMIT = 50;
+
     public function activeFor(int $userId, int $matchId): ?Pick
     {
         return Pick::query()
@@ -98,5 +100,26 @@ class PickRepository
     public static function key(int $marketTypeId, ?float $line, string $outcomeKey): string
     {
         return $marketTypeId.'|'.($line === null ? '' : number_format($line, 2, '.', '')).'|'.$outcomeKey;
+    }
+
+    /** История picks пользователя для `/me` (без void), новые сверху. */
+    public function activeHistoryForUser(int $userId, int $limit = self::ME_HISTORY_LIMIT): Collection
+    {
+        return Pick::query()
+            ->with(['match.homeTeam', 'match.awayTeam', 'match.competition', 'marketType.outcomes'])
+            ->active()
+            ->where('user_id', $userId)
+            ->where('status', '!=', PickStatus::Void)
+            ->latest('picked_at')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function pointsSumForUser(int $userId): int
+    {
+        return (int) Pick::query()
+            ->active()
+            ->where('user_id', $userId)
+            ->sum('points');
     }
 }

@@ -19,5 +19,7 @@ abstract class TestCase extends BaseTestCase
             ValidateCsrfToken::class,
             VerifyCsrfToken::class,
         ]);
+
+        $this->withoutVite();
     }
 }
