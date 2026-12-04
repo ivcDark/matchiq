@@ -1297,7 +1297,7 @@ onMounted(() => {
                                                             class="miq-hm-team"
                                                         >
                                                             <TeamLogo :src="t.logo" :name="t.name" :size="20" />
-                                                            <span class="miq-team-name miq-display" :title="t.name">{{ t.name }}</span>
+                                                            <span class="miq-team-name miq-display truncate" :title="t.name">{{ t.name }}</span>
                                                             <span
                                                                 class="miq-form-sticks"
                                                                 role="img"

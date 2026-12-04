@@ -4655,36 +4655,50 @@
         @apply text-center;
     }
 
+    /*
+     * Список матчей: общий grid на обе команды (display:contents у строки),
+     * чтобы колонка формы была одной вертикалью — не flex с прилипанием к имени.
+     * Колонки: лого 20px | имя truncate | форма 5.5rem | счёт 1.25rem.
+     */
     .miq-hm-teams {
-        @apply flex min-w-0 flex-col gap-1;
+        display: grid;
+        grid-template-columns: 1.25rem minmax(0, 1fr) 5.5rem 1.25rem;
+        column-gap: 0.375rem;
+        row-gap: 0.25rem;
+        align-items: center;
+        min-width: 0;
+        @apply text-[14px] font-semibold leading-tight text-miq-ink sm:text-[15px];
     }
 
     .miq-hm-team {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) 5.5rem auto;
+        display: contents;
+    }
+
+    .miq-hm-teams .miq-team-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Фиксированная ширина колонки; палочки слева — общая вертикаль у хозяев и гостей */
+    .miq-hm-teams .miq-form-sticks {
+        display: flex;
+        width: 5.5rem;
+        justify-content: flex-start;
         align-items: center;
-        column-gap: 0.375rem;
-        @apply min-w-0 text-[14px] font-semibold leading-tight text-miq-ink sm:text-[15px];
-    }
-
-    .miq-hm-team .miq-team-name {
-        min-width: 0;
-    }
-
-    /* Одна колонка формы у обеих команд; палочки ≈ 80% стороны лого (20px → 16px) */
-    .miq-hm-team .miq-form-sticks {
-        @apply w-full justify-end gap-[2px];
-        min-width: 0;
+        gap: 2px;
         min-height: 14px;
     }
 
-    .miq-hm-team .miq-form-stick {
+    .miq-hm-teams .miq-form-stick {
         width: 16px;
         height: 14px;
+        flex: 0 0 16px;
     }
 
     .miq-hm-goals {
-        @apply num-display w-5 shrink-0 text-right text-[15px] leading-none text-miq-ink sm:text-base;
+        @apply num-display w-5 text-right text-[15px] leading-none text-miq-ink sm:text-base;
     }
 
     .miq-hm-goals.is-live {
