@@ -8,6 +8,7 @@ use App\Enums\IngestionPhase;
 use App\Enums\IngestionStatus;
 use App\Models\IngestionRun;
 use App\Models\IngestionRunError;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -52,6 +53,15 @@ class IngestionRunRepository
             ->where('started_at', '<', $before)
             ->orderBy('started_at')
             ->get();
+    }
+
+    public function lastSuccessfulFinishedAt(IngestionKind $kind): ?CarbonInterface
+    {
+        $value = IngestionRun::where('kind', $kind->value)
+            ->whereIn('status', [IngestionStatus::Ok->value, IngestionStatus::Partial->value])
+            ->max('finished_at');
+
+        return $value !== null ? Carbon::parse($value) : null;
     }
 
     public function saveStats(IngestionRun $run, RunStats $stats): void

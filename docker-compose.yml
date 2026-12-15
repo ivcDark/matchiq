@@ -67,6 +67,12 @@ services:
       <<: *app-environment
       RUN_MIGRATIONS: "0"
     command: ["php", "artisan", "ingest:consume", "--max-time=3600"]
+    healthcheck:
+      test: ["CMD", "php", "artisan", "ingest:health", "--worker"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 90s
     depends_on:
       app:
         condition: service_healthy

@@ -284,7 +284,7 @@ docker compose exec app php artisan ingest:dispatch sync_squads --competition=pr
 | Сервис compose | Команда | Роль |
 |----------------|---------|------|
 | `collector` | `/collector` (`restart: unless-stopped`) | читает `ingest.commands`, ходит в SStats, пишет в `ingest.results` |
-| `ingest-consume` | `php artisan ingest:consume --max-time=3600` (`restart: unless-stopped`) | применяет результаты к БД; после часа работы штатно завершается и поднимается заново (чистая память и соединения) |
+| `ingest-consume` | `php artisan ingest:consume --max-time=3600` (`restart: unless-stopped`) | применяет результаты к БД; после часа работы штатно завершается и поднимается заново (чистая память и соединения); healthcheck `ingest:health --worker` |
 | `scheduler` | `php artisan schedule:work` (`restart: unless-stopped`) | вызывает плановые задачи ниже |
 | `app` | `artisan serve` | healthcheck `/up`: воркеры стартуют только после него, т.е. когда `vendor` установлен и миграции применены (воркеры миграции не гоняют: `RUN_MIGRATIONS=0`) |
 
@@ -303,6 +303,7 @@ docker compose exec app php artisan ingest:dispatch sync_squads --competition=pr
 | `structure` | `sync_structure` (стадии и команды текущего сезона) | ежедневно 04:10 МСК | `INGEST_STRUCTURE_DAILY_AT` |
 | `squads` | `sync_squads`: составы клубов текущего сезона всех соревнований с `ingest_enabled` (РПЛ, ФНЛ, Кубок России, еврокубки и топ-4 чемпионата) — только команды с `teams.ingest_enabled`; список slug'ов из `INGEST_SQUADS_COMPETITIONS` — override | ежедневно 04:20 МСК | `INGEST_SQUADS_DAILY_AT`, `INGEST_SQUADS_COMPETITIONS` (по умолчанию пусто) |
 | `ingest:reap-stuck` | уборщик зависших прогонов (ниже) | каждые 10 мин | `INGEST_REAP_EVERY_MINUTES`, `INGEST_STUCK_AFTER_MINUTES` |
+| `ingest:health` | мониторинг ingest (ниже): heartbeat воркера, consumer и DLQ в RabbitMQ, зависшие и устаревшие прогоны | каждые 5 мин со сдвигом +2 мин (`2-59/5`) | `INGEST_HEALTH_EVERY_MINUTES`, `_OFFSET_MINUTES`, `_STALE_SECONDS`, `_FIXTURES_STALE_MINUTES`, `_RESULTS_BACKLOG_LIMIT` |
 
 - Сдвиги `details_live` (+5) и `details_recent` (+10) нужны, потому что один `running` на (провайдер, соревнование, `kind`): все три задачи — `sync_match_details`, и второй плановый запуск в ту же минуту пропускался бы. Минуты старта не пересекаются: `details_missing` — :00/:15/:30/:45, `details_live` — :05/:20/:35/:50, `details_recent` — :10. Для интервалов ≥ 60 мин `_OFFSET_MINUTES` — минута часа. `ingest:dispatch sync_match_details --live` доступен и вручную (несовместим с `--missing`, `--from`, `--to`).
 - Интервал `0` выключает задачу, пустое время (`*_DAILY_AT=`) — тоже; `INGEST_SCHEDULE_ENABLED=false` выключает всё расписание. Интервалы ≥ 60 мин округляются до целых часов. Время ежедневных задач (и «сегодня» в окнах дат) — в часовом поясе приложения: `APP_TIMEZONE`, по умолчанию `Europe/Moscow` (задачи вешают `->timezone(config('app.timezone'))`; в compose переменная пробрасывается всем сервисам, включая `scheduler`). Сессия PostgreSQL тоже в этом поясе (`database.connections.pgsql.timezone`, `DB_TIMEZONE`): `timestamptz` хранит моменты как есть, `kickoff_at` из collector (UTC) приводится к поясу приложения при записи.
@@ -339,6 +340,17 @@ docker compose exec app php artisan ingest:dispatch sync_squads --competition=pr
 - Проверка: `docker compose exec app php artisan schedule:list`; ручной запуск одной задачи — `php artisan ingest:run-scheduled fixtures`.
 
 **`ingest:reap-stuck [--minutes=N] [--dry-run]`.** Находит `ingestion_runs` со `status = running` и `started_at` старше порога (`--minutes`, по умолчанию `INGEST_STUCK_AFTER_MINUTES`, 60) и закрывает их `failed` с `error = 'timeout'`, `finished_at = now()` (под lock строки: прогон, который consumer закрыл за это время, не трогается). Поздние сообщения по закрытому прогону consumer отбрасывает. `StartIngestionRun` и так закрывает зависший прогон того же ключа перед стартом нового, но уборщик убирает остальные.
+
+**`ingest:health [--worker]`.** Проверка здоровья контура загрузки (`App\Services\Ingestion\CheckIngestHealth`):
+
+- `ingest:consume` на каждой итерации цикла (не чаще раза в 5 сек) и при старте обновляет heartbeat (`App\Services\Ingestion\ConsumerHeartbeat`): ключ `ingest:consumer:heartbeat` в общем кэше (Redis) и локальный файл `/tmp/ingest-consume.heartbeat`.
+- Режим `--worker` используется в `healthcheck` сервиса `ingest-consume` в Compose: проверяет только `/proc/1/cmdline` (`ingest:consume`) и свежесть heartbeat-файла (`INGEST_HEALTH_STALE_SECONDS`, по умолчанию 120 сек), без обращений к БД, Redis и RabbitMQ. Поэтому зависший цикл или рассинхрон Docker/containerd (когда контейнер числится `Up`, но процесса нет) переводят контейнер в `unhealthy`.
+- Полный режим (по расписанию из `scheduler` и вручную) проверяет:
+  1. свежесть heartbeat в кэше (если `INGEST_SCHEDULE_ENABLED=true`);
+  2. пассивным `queue.declare` — что у `ingest.results` есть хотя бы один consumer, глубина `ingest.results` не превышает `INGEST_HEALTH_RESULTS_BACKLOG_LIMIT` (по умолчанию 1000, 0 — выключить), а в `ingest.commands.dlq` / `ingest.results.dlq` нет сообщений;
+  3. отсутствие прогонов `running` старше `INGEST_STUCK_AFTER_MINUTES` + 5 минут;
+  4. наличие успешного (`ok`/`partial`) `sync_fixtures` за последние `INGEST_HEALTH_FIXTURES_STALE_MINUTES` (по умолчанию 60 мин), если расписание `fixtures` включено и есть соревнования для ingest — ловит остановку `scheduler`, `collector` или недоступность источника.
+- При любой проблеме команда пишет `Log::error('ingest:health: обнаружены проблемы в загрузке данных', ...)` (попадает в stderr/`docker compose logs` и в Telescope, вкладка Logs) и завершается с кодом `1`. При норме выводит сводку метрик и возвращает `0`.
 
 **Порядок батчей при нескольких consumer'ах.** Если `ingest:consume` запущен в нескольких экземплярах, батчи одного прогона применялись параллельно и в произвольном порядке (на практике: `batches_seen = [1, 2, 4, 3, …]`) — детали матча из батча 4 обгоняли игроков и тренеров из батча 3, что давало ошибки «не найдена сущность player». Внутри батча и в collector порядок зависимостей уже соблюдался (справочники → игроки/тренеры → `match_details`; Go сортирует сущности перед нарезкой на батчи, Laravel — перед применением). Теперь батч N ждёт, пока применён батч N−1 (проверка `stats.context.batches_seen`, опрос раз в 250 мс), максимум `INGEST_BATCH_ORDER_WAIT_SECONDS` (30) — после таймаута применяется как есть (например, если N−1 ушёл в DLQ). Одиночный consumer не ждёт никогда.
 

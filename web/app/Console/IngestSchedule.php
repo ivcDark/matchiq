@@ -14,6 +14,12 @@ class IngestSchedule
             return;
         }
 
+        $health = self::cron((int) ($config['health']['every_minutes'] ?? 0), (int) ($config['health']['offset_minutes'] ?? 0));
+        if ($health !== null) {
+            $schedule->command('ingest:health')->cron($health)->timezone(config('app.timezone'))->withoutOverlapping(10)
+                ->description('Проверка здоровья ingest: consumer, очереди, свежесть прогонов');
+        }
+
         self::job($schedule, 'fixtures', 'sync_fixtures: окно вокруг сегодняшней даты', $config['fixtures']['every_minutes'] ?? 0);
         self::job($schedule, 'details_missing', 'sync_match_details --missing: матчи без деталей', $config['details_missing']['every_minutes'] ?? 0);
         self::job($schedule, 'details_recent', 'sync_match_details: недавно завершённые матчи', $config['details_recent']['every_minutes'] ?? 0, (int) ($config['details_recent']['offset_minutes'] ?? 0));

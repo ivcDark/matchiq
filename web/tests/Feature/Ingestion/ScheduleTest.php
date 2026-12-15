@@ -59,6 +59,7 @@ class ScheduleTest extends TestCase
         $crons = $this->crons();
 
         $this->assertSame([
+            'ingest:health' => '2-59/5 * * * *',
             "ingest:run-scheduled 'fixtures'" => '*/10 * * * *',
             "ingest:run-scheduled 'details_missing'" => '*/15 * * * *',
             "ingest:run-scheduled 'details_recent'" => '10 * * * *',
@@ -76,7 +77,7 @@ class ScheduleTest extends TestCase
         $this->assertSame('Europe/Moscow', config('app.timezone'));
 
         $events = $this->registered();
-        $this->assertCount(9, $events);
+        $this->assertCount(10, $events);
         foreach ($events as $event) {
             $this->assertSame('Europe/Moscow', (string) $event->timezone, $event->command);
         }

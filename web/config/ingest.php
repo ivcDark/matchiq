@@ -75,5 +75,15 @@ return [
         'reap_stuck' => [
             'every_minutes' => $int('INGEST_REAP_EVERY_MINUTES', 10),
         ],
+
+        // Мониторинг ingest (ingest:health): heartbeat воркера, consumer и DLQ в RabbitMQ, свежесть sync_fixtures.
+        // Сдвиг +2 минуты (:02, :07, ...), чтобы не нагружать сервер в минуты запуска fixtures (:00, :10, ...).
+        'health' => [
+            'every_minutes' => $int('INGEST_HEALTH_EVERY_MINUTES', 5),
+            'offset_minutes' => $int('INGEST_HEALTH_OFFSET_MINUTES', 2),
+            'heartbeat_stale_seconds' => $int('INGEST_HEALTH_STALE_SECONDS', 120),
+            'fixtures_stale_minutes' => $int('INGEST_HEALTH_FIXTURES_STALE_MINUTES', 60),
+            'results_backlog_limit' => $int('INGEST_HEALTH_RESULTS_BACKLOG_LIMIT', 1000),
+        ],
     ],
 ];

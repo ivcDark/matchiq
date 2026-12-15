@@ -3,6 +3,7 @@
 namespace App\Services\Ingestion\Messaging;
 
 use App\Data\Ingestion\CommandMessage;
+use App\Services\Ingestion\Exceptions\InvalidResultMessage;
 use Closure;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
@@ -64,7 +65,7 @@ class AmqpIngestionBroker implements CommandPublisher
      * @param  Closure(string, bool): void  $handler
      * @param  Closure(): bool  $shouldStop
      */
-    public function consumeResults(Closure $handler, Closure $shouldStop, int $maxMessages = 0, int $idleTimeout = 5): int
+    public function consumeResults(Closure $handler, Closure $shouldStop, int $maxMessages = 0, int $idleTimeout = 5, ?Closure $onTick = null): int
     {
         $channel = $this->channel();
         $channel->basic_qos(0, (int) config('rabbitmq.ingest.prefetch'), false);
@@ -81,9 +82,9 @@ class AmqpIngestionBroker implements CommandPublisher
                 try {
                     $handler($message->getBody(), (bool) $message->isRedelivered());
                     $message->ack();
-                } catch (\App\Services\Ingestion\Exceptions\InvalidResultMessage $e) {
+                } catch (InvalidResultMessage $e) {
                     $message->reject(false);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     report($e);
                     $message->reject(! $message->isRedelivered());
                 }
@@ -92,6 +93,8 @@ class AmqpIngestionBroker implements CommandPublisher
         );
 
         while ($channel->is_consuming() && ! $shouldStop()) {
+            $onTick?->__invoke();
+
             if ($maxMessages > 0 && $processed >= $maxMessages) {
                 break;
             }
@@ -104,6 +107,24 @@ class AmqpIngestionBroker implements CommandPublisher
         }
 
         return $processed;
+    }
+
+    /**
+     * Пассивный declare очереди: глубина и число consumer'ов без изменения топологии.
+     *
+     * @return array{messages: int, consumers: int}
+     */
+    public function queueStats(string $queue): array
+    {
+        try {
+            [, $messages, $consumers] = $this->channel()->queue_declare($queue, true, true, false, false);
+
+            return ['messages' => (int) $messages, 'consumers' => (int) $consumers];
+        } catch (Throwable $e) {
+            $this->reset();
+
+            throw $e;
+        }
     }
 
     public function declareTopology(): void

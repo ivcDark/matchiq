@@ -146,7 +146,10 @@ docker compose ps                                  # все сервисы Up/he
 curl -fsS https://pickstat.ru/up                   # health Laravel: 200
 curl -I http://pickstat.ru                         # 308 -> https
 docker compose logs --tail=50 ingest-consume scheduler collector
+docker compose exec -u www-data app php artisan ingest:health   # heartbeat воркера, consumer/DLQ в RabbitMQ, свежесть sync_fixtures
 ```
+
+`ingest:health` также запускается планировщиком каждые 5 минут: при проблемах (нет consumer'а у `ingest.results`, зависший `ingest:consume`, сообщения в DLQ, нет успешных `sync_fixtures` за последний час) пишет `error` в лог и в Telescope (`/telescope`, раздел Logs).
 
 Проверка, что наружу ничего лишнего не торчит (с другой машины):
 

@@ -90,6 +90,13 @@ services:
     <<: *app
     user: www-data
     command: ["php", "artisan", "ingest:consume", "--max-time=3600"]
+    # Локальная проверка PID 1 и heartbeat-файла (без БД/Redis/RabbitMQ): ловит и зависший цикл, и «мёртвый» контейнер после сбоя containerd.
+    healthcheck:
+      test: ["CMD", "php", "artisan", "ingest:health", "--worker"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 90s
     depends_on:
       migrate:
         condition: service_completed_successfully

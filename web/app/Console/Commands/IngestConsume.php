@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Data\Ingestion\ResultMessage;
 use App\Services\Ingestion\ApplyIngestionResult;
+use App\Services\Ingestion\ConsumerHeartbeat;
 use App\Services\Ingestion\Exceptions\InvalidResultMessage;
 use App\Services\Ingestion\Messaging\AmqpIngestionBroker;
 use Illuminate\Console\Command;
@@ -18,7 +19,7 @@ class IngestConsume extends Command
 
     private bool $stop = false;
 
-    public function handle(AmqpIngestionBroker $broker, ApplyIngestionResult $apply): int
+    public function handle(AmqpIngestionBroker $broker, ApplyIngestionResult $apply, ConsumerHeartbeat $heartbeat): int
     {
         if (function_exists('pcntl_async_signals')) {
             pcntl_async_signals(true);
@@ -27,6 +28,7 @@ class IngestConsume extends Command
         }
 
         $deadline = (int) $this->option('max-time') > 0 ? time() + (int) $this->option('max-time') : null;
+        $heartbeat->beat(force: true);
         $this->info('ingest:consume слушает '.config('rabbitmq.ingest.results.queue'));
 
         $processed = $broker->consumeResults(
@@ -42,6 +44,7 @@ class IngestConsume extends Command
             },
             fn () => $this->stop || ($deadline !== null && time() >= $deadline),
             (int) $this->option('max-messages'),
+            onTick: fn () => $heartbeat->beat(),
         );
 
         $broker->close();
